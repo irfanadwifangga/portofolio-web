@@ -49,8 +49,8 @@ export function Contact({ locale }: { locale: Locale }) {
   const t = dictionary.contact;
 
   return (
-    <section id="contact" className="border-t border-border">
-      <SectionEntrance index="06" title={t.title} description={t.description} />
+    <section id="contact">
+      <SectionEntrance title={t.title} description={t.description} />
 
       <div className="mx-auto max-w-6xl px-6 pb-24">
         <Reveal>

@@ -9,8 +9,8 @@ export function Experience({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).experience;
 
   return (
-    <section id="experience" className="border-t border-border">
-      <SectionEntrance index="05" title={t.title} />
+    <section id="experience">
+      <SectionEntrance title={t.title} />
 
       <div className="mx-auto max-w-6xl px-6 pb-24">
         <div className="relative border-l border-border pl-8">

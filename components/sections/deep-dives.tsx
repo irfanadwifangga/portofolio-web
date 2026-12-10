@@ -10,8 +10,8 @@ export function DeepDives({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).deepDives;
 
   return (
-    <section id="deep-dives" className="border-t border-border">
-      <SectionEntrance index="02" title={t.title} description={t.description} />
+    <section id="deep-dives">
+      <SectionEntrance title={t.title} description={t.description} />
 
       <div className="mx-auto max-w-6xl px-6 pb-24">
         <div className="grid gap-5 sm:grid-cols-2">

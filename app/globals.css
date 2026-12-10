@@ -308,3 +308,71 @@ html[lang="id"] [data-locale="en"] {
   34% { opacity: 0.8; }
   40%, 100% { transform: translate3d(var(--travel), 0, 0); opacity: 0; }
 }
+
+/* Dim FlowBackdrop under each section's content and leave it bright in the
+   entrance band, so moving between sections reads as a change of depth. */
+main > section:not(#top) {
+  --veil: color-mix(in srgb, var(--background) 78%, transparent);
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 38vh,
+    var(--veil) 62vh,
+    var(--veil) calc(100% - 10vh),
+    transparent 100%
+  );
+}
+
+/* SectionEntrance: request arrow, reply arrow, title. */
+.handshake {
+  background-image: radial-gradient(
+    50% 40% at 50% 66%,
+    color-mix(in srgb, var(--accent) 16%, transparent),
+    transparent 100%
+  );
+}
+
+.hs-request,
+.hs-reply {
+  position: relative;
+  height: 2px;
+}
+
+.hs-request {
+  background: var(--accent);
+}
+
+.hs-reply {
+  background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 14px);
+}
+
+.hs-request::after,
+.hs-reply::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  border-block: 6px solid transparent;
+}
+
+.hs-request::after {
+  right: 0;
+  border-left: 10px solid var(--accent);
+}
+
+.hs-reply::after {
+  left: 0;
+  border-right: 10px solid var(--accent);
+}
+
+.handshake[data-state="armed"] :is(.hs-label, .hs-title) { opacity: 0; }
+.handshake[data-state="armed"] .hs-title { transform: translateY(12px); }
+.handshake[data-state="armed"] .hs-request { clip-path: inset(-8px 100% -8px 0); }
+.handshake[data-state="armed"] .hs-reply { clip-path: inset(-8px 0 -8px 100%); }
+
+.handshake[data-state="play"] .hs-label { transition: opacity 0.2s; }
+.handshake[data-state="play"] .hs-late { transition-delay: 0.3s; }
+.handshake[data-state="play"] .hs-request { clip-path: inset(-8px 0); transition: clip-path 0.35s ease-out; }
+.handshake[data-state="play"] .hs-reply { clip-path: inset(-8px 0); transition: clip-path 0.35s ease-out 0.3s; }
+.handshake[data-state="play"] .hs-title { transition: opacity 0.35s 0.55s, transform 0.35s ease-out 0.55s; }
+.handshake[data-state="play"] .hs-request,
+.handshake[data-state="play"] .hs-reply { will-change: clip-path; }

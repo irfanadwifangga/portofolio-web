@@ -48,8 +48,8 @@ export function SideProject({ locale }: { locale: Locale }) {
   const hasImage = existsSync(join(process.cwd(), "public", p.image));
 
   return (
-    <section id="side-project" className="border-t border-border">
-      <SectionEntrance index="03" title={t.title} description={t.description} />
+    <section id="side-project">
+      <SectionEntrance title={t.title} description={t.description} />
 
       <div className="mx-auto max-w-6xl px-6 pb-24">
         <Reveal>

@@ -1,56 +1,66 @@
 "use client";
 
-import Shuffle from "@/components/shuffle";
+import * as React from "react";
 
 /**
- * The band you pass through on the way into a section.
+ * The band you pass through on the way into a section, staged as one exchange
+ * in a sequence diagram: a request for the section, a reply, then its title.
  *
- * The title is the entrance: big, and shuffled into place by its own
- * ScrollTrigger as the band crosses the viewport.
+ * The server renders the finished picture. Only a desktop visitor who has not
+ * asked for reduced motion, and has not reached the band yet, gets it hidden
+ * and played back once as it scrolls into view (under a second).
  */
 export function SectionEntrance({
-  index,
   title,
   description
 }: {
-  index: string;
   title: string;
   description?: string;
 }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const path = title.toLowerCase().replace(/\s+/g, "-");
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const animate = window.matchMedia(
+      "(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)"
+    ).matches;
+    if (!animate || el.getBoundingClientRect().top < window.innerHeight) return;
+
+    el.dataset.state = "armed";
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        // A jump straight past the band also counts as having reached it.
+        if (entry.intersectionRatio >= 0.5 || entry.boundingClientRect.top < 0) {
+          el.dataset.state = "play";
+          observer.disconnect();
+        }
+      },
+      { threshold: [0, 0.5] }
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      delete el.dataset.state;
+    };
+  }, []);
+
   return (
-    <div className="flex min-h-[46vh] items-center py-16">
-      <div className="mx-auto w-full max-w-6xl px-6 text-center">
-        <div className="flex items-center justify-center gap-3">
-          <span className="h-px w-16 bg-gradient-to-r from-transparent to-border" />
-          <p className="font-mono text-xs text-accent">{index}</p>
-          <span className="h-px w-16 bg-gradient-to-l from-transparent to-border" />
-        </div>
+    <div ref={ref} className="handshake flex min-h-[52vh] flex-col justify-center py-16">
+      <div aria-hidden className="mx-auto w-full max-w-4xl px-6 font-mono text-xs text-accent">
+        <p className="hs-label text-center">GET /{path}</p>
+        <div className="hs-request mt-2" />
+        <p className="hs-label hs-late mt-6 text-center">200 OK</p>
+        <div className="hs-reply mt-2" />
+      </div>
 
-        {/* Settings mirror the React Bits playground preset: right / back.out(1.1)
-            / 0.75s / 5 shuffles / 0.1s stagger / hover replay on. The pixel face
-            is why the sizes are smaller than a normal display heading — Press
-            Start 2P has a very wide advance, so 48px already runs ~780px for the
-            longest title. */}
-        <Shuffle
-          key={title}
-          text={title}
-          tag="h2"
-          textAlign="center"
-          className="mt-6 font-pixel text-2xl leading-[1.35] sm:text-3xl lg:text-[2.75rem]"
-          shuffleDirection="right"
-          duration={0.75}
-          ease="back.out(1.1)"
-          shuffleTimes={5}
-          stagger={0.1}
-          threshold={0.25}
-          rootMargin="-60px"
-          triggerOnce
-          triggerOnHover
-          respectReducedMotion
-        />
-
+      <div className="hs-title mx-auto mt-10 w-full max-w-6xl px-6 text-center">
+        <h2 className="font-pixel text-2xl leading-[1.35] sm:text-3xl lg:text-[2.75rem]">
+          {title}
+        </h2>
         {description ? (
-          <p className="mx-auto mt-6 max-w-xl text-center text-base leading-relaxed text-muted">
+          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted">
             {description}
           </p>
         ) : null}
