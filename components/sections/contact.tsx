@@ -50,7 +50,7 @@ export function Contact({ locale }: { locale: Locale }) {
 
   return (
     <section id="contact">
-      <SectionEntrance method="POST" status="100 Continue" title={t.title} description={t.description} />
+      <SectionEntrance index="06" title={t.title} description={t.description} />
 
       <div className="mx-auto max-w-6xl px-6 pb-24">
         <Reveal>

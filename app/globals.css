@@ -323,94 +323,13 @@ main > section:not(#top) {
   );
 }
 
-/* SectionEntrance: request arrow, reply arrow, title. */
-.handshake {
+/* A soft light behind each section title. */
+.section-entrance {
   background-image: radial-gradient(
-    50% 40% at 50% 66%,
+    50% 40% at 50% 55%,
     color-mix(in srgb, var(--accent) 16%, transparent),
     transparent 100%
   );
-}
-
-.hs-request,
-.hs-reply {
-  position: relative;
-  height: 2px;
-}
-
-.hs-request {
-  background: var(--accent);
-}
-
-.hs-reply {
-  background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 14px);
-}
-
-.hs-request::after,
-.hs-reply::after {
-  content: "";
-  position: absolute;
-  top: -5px;
-  border-block: 6px solid transparent;
-}
-
-.hs-request::after {
-  right: 0;
-  border-left: 10px solid var(--accent);
-}
-
-.hs-reply::after {
-  left: 0;
-  border-right: 10px solid var(--accent);
-}
-
-.handshake[data-state="armed"] :is(.hs-label, .hs-title) { opacity: 0; }
-.handshake[data-state="armed"] .hs-title { transform: translateY(12px); }
-.handshake[data-state="armed"] .hs-request { clip-path: inset(-8px 100% -8px 0); }
-.handshake[data-state="armed"] .hs-reply { clip-path: inset(-8px 0 -8px 100%); }
-
-.handshake[data-state="play"] .hs-label { transition: opacity 0.2s; }
-.handshake[data-state="play"] .hs-late { transition-delay: 0.3s; }
-.handshake[data-state="play"] .hs-request { clip-path: inset(-8px 0); transition: clip-path 0.35s ease-out; }
-.handshake[data-state="play"] .hs-reply { clip-path: inset(-8px 0); transition: clip-path 0.35s ease-out 0.3s; }
-.handshake[data-state="play"] .hs-title { transition: opacity 0.35s 0.55s, transform 0.35s ease-out 0.55s; }
-.handshake[data-state="play"] .hs-request,
-.handshake[data-state="play"] .hs-reply { will-change: clip-path; }
-
-/* The packet that travels along the request and reply arrows. */
-.hs-packet {
-  position: absolute;
-  top: -4px;
-  left: 0;
-  width: calc(100% - 10px);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.hs-packet::after {
-  content: "";
-  display: block;
-  width: 10px;
-  height: 10px;
-  border-radius: 9999px;
-  background: var(--foreground);
-  box-shadow: 0 0 14px 4px var(--accent);
-}
-
-.handshake[data-state="play"] .hs-out { animation: hs-out 3.2s linear infinite; }
-.handshake[data-state="play"] .hs-back { animation: hs-back 3.2s linear infinite; }
-
-@keyframes hs-out {
-  0% { transform: translateX(0); opacity: 1; }
-  32% { transform: translateX(100%); opacity: 1; }
-  38%, 100% { transform: translateX(100%); opacity: 0; }
-}
-
-@keyframes hs-back {
-  0%, 36% { transform: translateX(100%); opacity: 0; }
-  40% { transform: translateX(100%); opacity: 1; }
-  72% { transform: translateX(0); opacity: 1; }
-  78%, 100% { transform: translateX(0); opacity: 0; }
 }
 
 /* The leading edge of a section that is sliding over another (SectionStack). */

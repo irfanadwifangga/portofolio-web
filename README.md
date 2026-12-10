@@ -89,9 +89,9 @@ components/sections/    — one file per page section
 lib/                    — site constants, content data, icon maps, snippets, hooks
 ```
 
-Six components under `components/` are vendored from
+Seven components under `components/` are vendored from
 [React Bits](https://reactbits.dev) — `card-swap`, `click-spark`,
-`decrypted-text`, `line-sidebar`, `orbit-images`, `staggered-menu`. **Each one is modified**, and the
+`decrypted-text`, `line-sidebar`, `orbit-images`, `shuffle`, `staggered-menu`. **Each one is modified**, and the
 deviations from upstream are listed in a comment at the top of the file. Do not
 replace them by copying fresh code from the site; several of the changes fix
 real bugs.

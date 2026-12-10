@@ -24,6 +24,7 @@ export const ALLOWLIST = new Set([
   "components/decrypted-text.tsx",
   "components/line-sidebar.tsx",
   "components/orbit-images.tsx",
+  "components/shuffle.tsx",
   "components/staggered-menu.tsx"
 ]);
 
