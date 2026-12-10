@@ -33,7 +33,7 @@ const EXPECTED = {
     "syntax-number": "#b5cea8", "syntax-keyword": "#c586c0", "syntax-type": "#4ec9b0",
     "syntax-punct": "#9aa4b2",
     "scrollbar-thumb": "#5f6775", "scrollbar-thumb-hover": "#8b919b", "scrollbar-thumb-active": "#9ca3af",
-    "on-accent": "#08090b", shadow: "#000000", encrypted: "#454a53", "grid-line": "#1b1d23"
+    "on-accent": "#08090b", shadow: "#000000", encrypted: "#454a53"
   },
   light: {
     background: "#f8f9fb", foreground: "#0f1115", muted: "#4a5160", "muted-2": "#5f6775",
@@ -47,7 +47,7 @@ const EXPECTED = {
     "syntax-number": "#098658", "syntax-keyword": "#af00db", "syntax-type": "#267f99",
     "syntax-punct": "#57606a",
     "scrollbar-thumb": "#8b919b", "scrollbar-thumb-hover": "#5f6775", "scrollbar-thumb-active": "#4a5160",
-    "on-accent": "#ffffff", shadow: "#64748b", encrypted: "#c3c8d0", "grid-line": "#e6e8ec"
+    "on-accent": "#ffffff", shadow: "#64748b", encrypted: "#c3c8d0"
   }
 };
 

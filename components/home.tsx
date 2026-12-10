@@ -7,6 +7,7 @@ import { SideProject } from "@/components/sections/side-project";
 import { TechStack } from "@/components/sections/tech-stack";
 import { Experience } from "@/components/sections/experience";
 import { Contact } from "@/components/sections/contact";
+import { FlowBackdrop } from "@/components/flow-backdrop";
 import { Footer } from "@/components/footer";
 import { MarkDefs } from "@/lib/marks";
 import { getDictionary } from "@/lib/i18n";
@@ -25,6 +26,7 @@ export function Home({ locale }: { locale: Locale }) {
   return (
     <>
       <MarkDefs />
+      <FlowBackdrop />
       <SectionRail labels={t.sections} />
       <Nav
         copy={{

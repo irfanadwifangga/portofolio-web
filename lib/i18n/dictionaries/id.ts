@@ -132,7 +132,7 @@ export const id: Dictionary = {
     }
   },
   footer: {
-    builtWith: "Dibuat dengan Next.js, Tailwind CSS & Motion"
+    builtWith: "Dibuat dengan Next.js, Tailwind CSS & GSAP"
   },
   notFound: {
     title: "Halaman tidak ditemukan — Irfana Dwi Fangga",
