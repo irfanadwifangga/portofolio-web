@@ -252,10 +252,10 @@ export function FlowBackdrop() {
   }, [theme, colors, viewport, desktop, reducedMotion]);
 
   return (
-    <div
-      ref={rootRef}
-      aria-hidden
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-    />
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div ref={rootRef} className="absolute inset-0" />
+      {/* Keeps the section rail legible where it sits over the diagram. */}
+      <div className="absolute inset-y-0 left-0 hidden w-80 bg-gradient-to-r from-background from-40% to-transparent min-[1560px]:block" />
+    </div>
   );
 }

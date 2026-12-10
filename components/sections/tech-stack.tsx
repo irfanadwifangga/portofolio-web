@@ -24,8 +24,8 @@ export function TechStack({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).stack;
 
   return (
-    <section id="stack" className="border-t border-border">
-      <SectionEntrance index="04" title={t.title} />
+    <section id="stack">
+      <SectionEntrance title={t.title} />
 
       <div className="mx-auto max-w-6xl px-6 pb-24">
         {/* OrbitImages marks its container aria-hidden, so on its own the orbit
@@ -63,7 +63,7 @@ export function TechStack({ locale }: { locale: Locale }) {
         {/* The orbit is the visual; this stays as the scannable version, since
             "which database does he use" is a question the orbit cannot answer. */}
         <Reveal delay={0.1}>
-          <dl className="mt-10 grid gap-x-10 gap-y-7 border-t border-border pt-8 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="mt-10 grid gap-x-10 gap-y-7 rounded-xl border border-border bg-surface p-6 sm:grid-cols-2 sm:p-8 lg:grid-cols-3">
             {techGroups.map((group) => (
               <div key={group.category.en} className="flex flex-col gap-2">
                 <dt className="font-mono text-2xs tracking-[0.14em] text-muted-2 uppercase">
