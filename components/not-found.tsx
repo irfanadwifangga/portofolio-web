@@ -37,7 +37,7 @@ export function NotFound({ locale }: { locale: Locale }) {
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-6 py-24 text-center">
-        <p aria-hidden className="text-6xl font-semibold tracking-tight leading-none text-foreground sm:text-8xl">
+        <p aria-hidden className="font-mono text-6xl font-bold tracking-tight leading-none text-foreground sm:text-8xl">
           404
         </p>
         <h1 className="mt-8 text-lg text-muted">{t.notFound.message}</h1>

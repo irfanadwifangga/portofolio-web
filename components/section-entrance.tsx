@@ -13,7 +13,7 @@ export function SectionEntrance({
     <>
       <div aria-hidden className="frame-rule" />
       <div className="mx-auto w-full max-w-6xl px-6 py-24 text-center">
-        <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl">
+        <h2 className="font-mono text-3xl font-bold tracking-tight text-balance [word-spacing:-0.2em] sm:text-4xl lg:text-5xl">
           {title}
         </h2>
         {description ? (
