@@ -123,7 +123,6 @@
   --color-encrypted: var(--encrypted);
   --font-sans: var(--font-geist-sans);
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --font-pixel: var(--font-pixel-src), "Courier New", monospace;
 
   /* type scale — one ladder, no arbitrary px values in components */
   --text-2xs: 0.75rem; /* 12px — chips, badges */
@@ -290,89 +289,58 @@ html[lang="id"] [data-locale="en"] {
   display: none !important;
 }
 
-/* A message travelling along an arrow in FlowBackdrop. */
-.flow-pulse {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, var(--accent) 0 22%, transparent 70%);
-  opacity: 0;
-  animation: flow-pulse 5.5s linear infinite;
-}
-
-@keyframes flow-pulse {
-  0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  6% { opacity: 0.8; }
-  34% { opacity: 0.8; }
-  40%, 100% { transform: translate3d(var(--travel), 0, 0); opacity: 0; }
-}
-
-/* Dim FlowBackdrop under each section's content and leave it bright in the
-   entrance band, so moving between sections reads as a change of depth. */
-main > section:not(#top) {
-  --veil: color-mix(in srgb, var(--background) 78%, transparent);
-  background-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 38vh,
-    var(--veil) 62vh,
-    var(--veil) calc(100% - 10vh),
-    transparent 100%
-  );
-}
-
-/* SectionEntrance: request arrow, reply arrow, title. */
-.handshake {
-  background-image: radial-gradient(
-    50% 40% at 50% 66%,
-    color-mix(in srgb, var(--accent) 16%, transparent),
-    transparent 100%
-  );
-}
-
-.hs-request,
-.hs-reply {
+/*
+ * The page frame: two vertical rails the width of the content column, and a
+ * rule with a marker at each end wherever one block hands over to the next.
+ */
+.section-frame {
+  --frame: min(72rem, 100% - 1rem);
+  --line: color-mix(in srgb, var(--foreground) 13%, transparent);
   position: relative;
-  height: 2px;
 }
 
-.hs-request {
-  background: var(--accent);
-}
-
-.hs-reply {
-  background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 14px);
-}
-
-.hs-request::after,
-.hs-reply::after {
+.section-frame::before {
   content: "";
   position: absolute;
-  top: -5px;
-  border-block: 6px solid transparent;
+  inset-block: 0;
+  left: calc((100% - var(--frame)) / 2);
+  width: var(--frame);
+  border-inline: 1px solid var(--line);
+  pointer-events: none;
 }
 
-.hs-request::after {
-  right: 0;
-  border-left: 10px solid var(--accent);
+/* Inside the rails the backdrop is dimmed, so content sits on a calm surface. */
+.section-frame > section:not(#top) {
+  --veil: color-mix(in srgb, var(--background) 82%, transparent);
+  background: linear-gradient(var(--veil), var(--veil)) center / var(--frame) 100% no-repeat;
 }
 
-.hs-reply::after {
-  left: 0;
-  border-right: 10px solid var(--accent);
+.frame-rule {
+  display: block;
+  position: relative;
+  width: var(--frame);
+  height: 1px;
+  margin-inline: auto;
+  /* The line itself, plus a diamond centred on each end. */
+  background:
+    linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
 }
 
-.handshake[data-state="armed"] :is(.hs-label, .hs-title) { opacity: 0; }
-.handshake[data-state="armed"] .hs-title { transform: translateY(12px); }
-.handshake[data-state="armed"] .hs-request { clip-path: inset(-8px 100% -8px 0); }
-.handshake[data-state="armed"] .hs-reply { clip-path: inset(-8px 0 -8px 100%); }
+.frame-rule::before,
+.frame-rule::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  rotate: 45deg;
+  border: 1px solid var(--line);
+  background: var(--background);
+}
 
-.handshake[data-state="play"] .hs-label { transition: opacity 0.2s; }
-.handshake[data-state="play"] .hs-late { transition-delay: 0.3s; }
-.handshake[data-state="play"] .hs-request { clip-path: inset(-8px 0); transition: clip-path 0.35s ease-out; }
-.handshake[data-state="play"] .hs-reply { clip-path: inset(-8px 0); transition: clip-path 0.35s ease-out 0.3s; }
-.handshake[data-state="play"] .hs-title { transition: opacity 0.35s 0.55s, transform 0.35s ease-out 0.55s; }
-.handshake[data-state="play"] .hs-request,
-.handshake[data-state="play"] .hs-reply { will-change: clip-path; }
+.frame-rule::before,
+.frame-rule::after {
+  top: -3px;
+}
+
+.frame-rule::before { left: -3px; }
+.frame-rule::after { right: -3px; }
