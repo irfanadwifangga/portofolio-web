@@ -1,4 +1,5 @@
 import { Nav } from "@/components/nav";
+import { SectionStack } from "@/components/section-stack";
 import { SectionRail } from "@/components/section-rail";
 import { Hero } from "@/components/sections/hero";
 import { CurrentlyBuilding } from "@/components/sections/currently-building";
@@ -27,6 +28,7 @@ export function Home({ locale }: { locale: Locale }) {
     <>
       <MarkDefs />
       <FlowBackdrop />
+      <SectionStack />
       <SectionRail labels={t.sections} />
       <Nav
         copy={{

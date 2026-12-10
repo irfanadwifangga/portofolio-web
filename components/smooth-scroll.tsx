@@ -4,6 +4,7 @@ import * as React from "react";
 import Lenis from "lenis";
 import { usePrefersReducedMotion } from "@/lib/use-mounted";
 import { registerLenis, scrollToSection } from "@/lib/scroll-to";
+import { sectionTop } from "@/lib/section-top";
 
 /**
  * Momentum smooth scrolling.
@@ -56,7 +57,7 @@ export function SmoothScroll() {
     // once, without animation, after that has settled. Lenis applies the
     // section's scroll-margin-top itself, so no header offset is passed.
     const target = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
-    const settleTimer = target ? window.setTimeout(() => lenis.scrollTo(target, { immediate: true }), 400) : 0;
+    const settleTimer = target ? window.setTimeout(() => lenis.scrollTo(sectionTop(target) - 56, { immediate: true }), 400) : 0;
 
     return () => {
       window.clearTimeout(settleTimer);

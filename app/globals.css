@@ -376,3 +376,47 @@ main > section:not(#top) {
 .handshake[data-state="play"] .hs-title { transition: opacity 0.35s 0.55s, transform 0.35s ease-out 0.55s; }
 .handshake[data-state="play"] .hs-request,
 .handshake[data-state="play"] .hs-reply { will-change: clip-path; }
+
+/* The packet that travels along the request and reply arrows. */
+.hs-packet {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: calc(100% - 10px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hs-packet::after {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--foreground);
+  box-shadow: 0 0 14px 4px var(--accent);
+}
+
+.handshake[data-state="play"] .hs-out { animation: hs-out 3.2s linear infinite; }
+.handshake[data-state="play"] .hs-back { animation: hs-back 3.2s linear infinite; }
+
+@keyframes hs-out {
+  0% { transform: translateX(0); opacity: 1; }
+  32% { transform: translateX(100%); opacity: 1; }
+  38%, 100% { transform: translateX(100%); opacity: 0; }
+}
+
+@keyframes hs-back {
+  0%, 36% { transform: translateX(100%); opacity: 0; }
+  40% { transform: translateX(100%); opacity: 1; }
+  72% { transform: translateX(0); opacity: 1; }
+  78%, 100% { transform: translateX(0); opacity: 0; }
+}
+
+/* The leading edge of a section that is sliding over another (SectionStack). */
+html[data-stacked] main > section + section {
+  border-top: 2px solid var(--accent);
+  box-shadow:
+    0 -28px 44px -14px color-mix(in srgb, var(--shadow) 70%, transparent),
+    inset 0 90px 90px -70px color-mix(in srgb, var(--accent) 30%, transparent);
+}

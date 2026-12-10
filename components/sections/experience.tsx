@@ -10,7 +10,7 @@ export function Experience({ locale }: { locale: Locale }) {
 
   return (
     <section id="experience">
-      <SectionEntrance title={t.title} />
+      <SectionEntrance status="206 Partial Content" title={t.title} />
 
       <div className="mx-auto max-w-6xl px-6 pb-24">
         <div className="relative border-l border-border pl-8">

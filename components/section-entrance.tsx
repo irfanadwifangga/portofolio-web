@@ -4,7 +4,8 @@ import * as React from "react";
 
 /**
  * The band you pass through on the way into a section, staged as one exchange
- * in a sequence diagram: a request for the section, a reply, then its title.
+ * in a sequence diagram: a request for the section, a reply, then its title,
+ * with a packet that keeps making the round trip.
  *
  * The server renders the finished picture. Only a desktop visitor who has not
  * asked for reduced motion, and has not reached the band yet, gets it hidden
@@ -12,10 +13,15 @@ import * as React from "react";
  */
 export function SectionEntrance({
   title,
-  description
+  description,
+  method = "GET",
+  status = "200 OK"
 }: {
   title: string;
   description?: string;
+  /** The request line and reply that give this section its own signature. */
+  method?: "GET" | "POST";
+  status?: string;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const path = title.toLowerCase().replace(/\s+/g, "-");
@@ -49,10 +55,19 @@ export function SectionEntrance({
   return (
     <div ref={ref} className="handshake flex min-h-[52vh] flex-col justify-center py-16">
       <div aria-hidden className="mx-auto w-full max-w-4xl px-6 font-mono text-xs text-accent">
-        <p className="hs-label text-center">GET /{path}</p>
-        <div className="hs-request mt-2" />
-        <p className="hs-label hs-late mt-6 text-center">200 OK</p>
-        <div className="hs-reply mt-2" />
+        <p className="hs-label text-center">
+          <span className="mr-2 rounded bg-accent px-1.5 py-0.5 font-medium text-on-accent">{method}</span>
+          /{path}
+        </p>
+        <div className="relative mt-3">
+          <div className="hs-request" />
+          <span className="hs-packet hs-out" />
+        </div>
+        <p className="hs-label hs-late mt-6 text-center">{status}</p>
+        <div className="relative mt-3">
+          <div className="hs-reply" />
+          <span className="hs-packet hs-back" />
+        </div>
       </div>
 
       <div className="hs-title mx-auto mt-10 w-full max-w-6xl px-6 text-center">
