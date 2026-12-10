@@ -11,12 +11,12 @@ const ACCENT = ["accent"] as const;
  * need full pixels), `scroll` and `pointer` set how far the layer travels.
  */
 const LAYERS = [
-  { blur: 6, scale: 0.35, spacing: 170, dark: 0.2, light: 0.16, scroll: 0.06, pointer: 6 },
-  { blur: 3, scale: 0.5, spacing: 250, dark: 0.26, light: 0.2, scroll: 0.14, pointer: 14 },
-  { blur: 0.9, scale: 1, spacing: 340, dark: 0.4, light: 0.3, scroll: 0.26, pointer: 26 }
+  { blur: 6, scale: 0.35, spacing: 170, dark: 0.2, light: 0.16, scroll: 0.06, pointer: 12 },
+  { blur: 3, scale: 0.5, spacing: 250, dark: 0.26, light: 0.2, scroll: 0.14, pointer: 28 },
+  { blur: 0.9, scale: 1, spacing: 340, dark: 0.4, light: 0.3, scroll: 0.26, pointer: 52 }
 ] as const;
 
-/** Extra width so pointer movement never uncovers an edge. */
+/** Overhang on each side so pointer movement never uncovers an edge. */
 const BLEED = 40;
 
 // Invented, code-like names. They are scenery, so they are not translated.
@@ -75,12 +75,12 @@ function drawTile(
   ctx.setLineDash([]);
   lanes.forEach((x, i) => {
     const name = SERVICES[(i + Math.floor(spacing / 50)) % SERVICES.length];
-    ctx.clearRect(x - 52, 84, 104, 30);
-    ctx.strokeRect(x - 52, 84, 104, 30);
-    ctx.fillText(name, x, 104);
+    ctx.clearRect(x - 52, 124, 104, 30);
+    ctx.strokeRect(x - 52, 124, 104, 30);
+    ctx.fillText(name, x, 144);
   });
 
-  for (let y = 140 + random() * 30; y < height - 30; y += 46 + random() * 46) {
+  for (let y = 180 + random() * 30; y < height - 30; y += 46 + random() * 46) {
     const a = Math.floor(random() * count);
     const step = 1 + Math.floor(random() * 2);
     const b = a + step < count ? a + step : a - step;
@@ -169,7 +169,7 @@ export function FlowBackdrop() {
 
     const layers = LAYERS.map((layer, index) => {
       const outer = document.createElement("div");
-      outer.style.cssText = `position:absolute;top:0;left:${-BLEED}px;width:${width}px;transition:transform .6s ease-out`;
+      outer.style.cssText = `position:absolute;top:${-BLEED}px;left:${-BLEED}px;width:${width}px;transition:transform .6s ease-out`;
       const inner = document.createElement("div");
       inner.style.cssText = `position:relative;height:${tile * 2}px`;
       outer.append(inner);
@@ -231,8 +231,9 @@ export function FlowBackdrop() {
     };
     const onPointer = (event: PointerEvent) => {
       const x = event.clientX / window.innerWidth - 0.5;
+      const y = event.clientY / window.innerHeight - 0.5;
       for (const layer of layers) {
-        layer.outer.style.transform = `translate3d(${-x * layer.pointer}px,0,0)`;
+        layer.outer.style.transform = `translate3d(${-x * layer.pointer}px,${-y * layer.pointer}px,0)`;
       }
     };
 
