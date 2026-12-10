@@ -11,7 +11,7 @@ export function DeepDives({ locale }: { locale: Locale }) {
 
   return (
     <section id="deep-dives">
-      <SectionEntrance index="02" title={t.title} description={t.description} />
+      <SectionEntrance title={t.title} description={t.description} />
 
       <div className="mx-auto max-w-6xl px-6 pb-24">
         <div className="grid gap-5 sm:grid-cols-2">

@@ -9,8 +9,8 @@ CSS v4.
 - **Hero** — a read-only, tabbed code editor (TypeScript / Java / Python / Go)
   with a custom syntax highlighter. Text decrypts into place on view.
 - **Backdrop** — three blurred layers of a decorative sequence diagram that
-  drift at different speeds behind every section. Drawn once, moved with
-  transforms; still on phones and with reduced motion.
+  drift at different speeds on scroll. Drawn once, moved with transforms; still
+  on phones and with reduced motion.
 - **Currently building** — a rotating 3D card stack of project screenshots, with
   a detail panel beside it that always describes whichever card is in front.
 - **System deep-dives** — short technical case studies from real work (Seria,
@@ -89,9 +89,9 @@ components/sections/    — one file per page section
 lib/                    — site constants, content data, icon maps, snippets, hooks
 ```
 
-Seven components under `components/` are vendored from
+Six components under `components/` are vendored from
 [React Bits](https://reactbits.dev) — `card-swap`, `click-spark`,
-`decrypted-text`, `line-sidebar`, `orbit-images`, `shuffle`, `staggered-menu`. **Each one is modified**, and the
+`decrypted-text`, `line-sidebar`, `orbit-images`, `staggered-menu`. **Each one is modified**, and the
 deviations from upstream are listed in a comment at the top of the file. Do not
 replace them by copying fresh code from the site; several of the changes fix
 real bugs.

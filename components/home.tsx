@@ -1,5 +1,4 @@
 import { Nav } from "@/components/nav";
-import { SectionStack } from "@/components/section-stack";
 import { SectionRail } from "@/components/section-rail";
 import { Hero } from "@/components/sections/hero";
 import { CurrentlyBuilding } from "@/components/sections/currently-building";
@@ -10,6 +9,7 @@ import { Experience } from "@/components/sections/experience";
 import { Contact } from "@/components/sections/contact";
 import { FlowBackdrop } from "@/components/flow-backdrop";
 import { Footer } from "@/components/footer";
+import { Fragment } from "react";
 import { MarkDefs } from "@/lib/marks";
 import { getDictionary } from "@/lib/i18n";
 import { otherLocale, pathFor, type Locale } from "@/lib/i18n/locales";
@@ -28,7 +28,6 @@ export function Home({ locale }: { locale: Locale }) {
     <>
       <MarkDefs />
       <FlowBackdrop />
-      <SectionStack />
       <SectionRail labels={t.sections} />
       <Nav
         copy={{
@@ -40,7 +39,7 @@ export function Home({ locale }: { locale: Locale }) {
           logoAlt: t.common.logoAlt
         }}
       />
-      <main className="flex-1">
+      <main className="section-frame flex-1">
         <Hero locale={locale} />
         <CurrentlyBuilding locale={locale} />
         <DeepDives locale={locale} />

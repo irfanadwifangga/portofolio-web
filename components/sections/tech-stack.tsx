@@ -25,7 +25,7 @@ export function TechStack({ locale }: { locale: Locale }) {
 
   return (
     <section id="stack">
-      <SectionEntrance index="04" title={t.title} />
+      <SectionEntrance title={t.title} />
 
       <div className="mx-auto max-w-6xl px-6 pb-24">
         {/* OrbitImages marks its container aria-hidden, so on its own the orbit

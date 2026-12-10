@@ -29,7 +29,7 @@ export function CurrentlyBuilding({ locale }: { locale: Locale }) {
 
   return (
     <section id="building">
-      <SectionEntrance index="01" title={t.title} description={t.description} />
+      <SectionEntrance title={t.title} description={t.description} />
 
       <CurrentlyBuildingView
         projects={projects.map((p) => resolveProject(p, locale))}

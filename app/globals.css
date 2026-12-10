@@ -290,52 +290,58 @@ html[lang="id"] [data-locale="en"] {
   display: none !important;
 }
 
-/* A message travelling along an arrow in FlowBackdrop. */
-.flow-pulse {
+/*
+ * The page frame: two vertical rails the width of the content column, and a
+ * rule with a marker at each end wherever one block hands over to the next.
+ */
+.section-frame {
+  --frame: min(72rem, 100% - 1rem);
+  --line: color-mix(in srgb, var(--foreground) 13%, transparent);
+  position: relative;
+}
+
+.section-frame::before {
+  content: "";
   position: absolute;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, var(--accent) 0 22%, transparent 70%);
-  opacity: 0;
-  animation: flow-pulse 5.5s linear infinite;
+  inset-block: 0;
+  left: calc((100% - var(--frame)) / 2);
+  width: var(--frame);
+  border-inline: 1px solid var(--line);
+  pointer-events: none;
 }
 
-@keyframes flow-pulse {
-  0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  6% { opacity: 0.8; }
-  34% { opacity: 0.8; }
-  40%, 100% { transform: translate3d(var(--travel), 0, 0); opacity: 0; }
+/* Inside the rails the backdrop is dimmed, so content sits on a calm surface. */
+.section-frame > section:not(#top) {
+  --veil: color-mix(in srgb, var(--background) 82%, transparent);
+  background: linear-gradient(var(--veil), var(--veil)) center / var(--frame) 100% no-repeat;
 }
 
-/* Dim FlowBackdrop under each section's content and leave it bright in the
-   entrance band, so moving between sections reads as a change of depth. */
-main > section:not(#top) {
-  --veil: color-mix(in srgb, var(--background) 78%, transparent);
-  background-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 38vh,
-    var(--veil) 62vh,
-    var(--veil) calc(100% - 10vh),
-    transparent 100%
-  );
+.frame-rule {
+  display: block;
+  position: relative;
+  width: var(--frame);
+  height: 1px;
+  margin-inline: auto;
+  /* The line itself, plus a diamond centred on each end. */
+  background:
+    linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
 }
 
-/* A soft light behind each section title. */
-.section-entrance {
-  background-image: radial-gradient(
-    50% 40% at 50% 55%,
-    color-mix(in srgb, var(--accent) 16%, transparent),
-    transparent 100%
-  );
+.frame-rule::before,
+.frame-rule::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  rotate: 45deg;
+  border: 1px solid var(--line);
+  background: var(--background);
 }
 
-/* The leading edge of a section that is sliding over another (SectionStack). */
-html[data-stacked] main > section + section {
-  border-top: 2px solid var(--accent);
-  box-shadow:
-    0 -28px 44px -14px color-mix(in srgb, var(--shadow) 70%, transparent),
-    inset 0 90px 90px -70px color-mix(in srgb, var(--accent) 30%, transparent);
+.frame-rule::before,
+.frame-rule::after {
+  top: -3px;
 }
+
+.frame-rule::before { left: -3px; }
+.frame-rule::after { right: -3px; }

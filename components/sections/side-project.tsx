@@ -49,7 +49,7 @@ export function SideProject({ locale }: { locale: Locale }) {
 
   return (
     <section id="side-project">
-      <SectionEntrance index="03" title={t.title} description={t.description} />
+      <SectionEntrance title={t.title} description={t.description} />
 
       <div className="mx-auto max-w-6xl px-6 pb-24">
         <Reveal>
