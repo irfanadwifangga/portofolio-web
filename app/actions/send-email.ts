@@ -2,6 +2,7 @@
 
 import nodemailer from "nodemailer";
 import { validateContact, type ContactPayload } from "@/lib/contact-validation";
+import { escapeHtml } from "@/lib/escape-html";
 import { getDictionary } from "@/lib/i18n";
 import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/locales";
 import { SITE_URL } from "@/lib/site";
@@ -167,9 +168,15 @@ export async function sendEmail(
   /* --- send --- */
   try {
     const transport = createTransport();
+    const html = {
+      name: escapeHtml(payload.name),
+      email: escapeHtml(payload.email),
+      subject: escapeHtml(payload.subject),
+      body: escapeHtml(payload.body),
+    };
     await transport.sendMail({
-      from: `"${payload.name}" <${process.env.SMTP_USER}>`,
-      replyTo: `"${payload.name}" <${payload.email}>`,
+      from: { name: payload.name, address: process.env.SMTP_USER },
+      replyTo: { name: payload.name, address: payload.email },
       to: process.env.CONTACT_RECIPIENT || process.env.SMTP_USER,
       subject: `[Portfolio] ${payload.subject}`,
       text: [
@@ -186,18 +193,18 @@ export async function sendEmail(
 
           <!-- Meta -->
           <p style="margin: 0; font-size: 15px; color: #111;">
-            <strong>${payload.name}</strong>
+            <strong>${html.name}</strong>
             <span style="color: #9ca3af;"> · </span>
-            <a href="mailto:${payload.email}" style="color: #6b7280; text-decoration: none;">${payload.email}</a>
+            <a href="mailto:${html.email}" style="color: #6b7280; text-decoration: none;">${html.email}</a>
           </p>
-          <p style="margin: 6px 0 0; font-size: 13px; color: #9ca3af;">${payload.subject}</p>
+          <p style="margin: 6px 0 0; font-size: 13px; color: #9ca3af;">${html.subject}</p>
           <p style="margin: 6px 0 0; font-size: 13px; color: #9ca3af;">Language: ${lang}</p>
 
           <!-- Divider -->
           <hr style="border: none; border-top: 1px solid #f0f0f0; margin: 24px 0;" />
 
           <!-- Body -->
-          <div style="font-size: 14px; line-height: 1.75; color: #374151; white-space: pre-wrap;">${payload.body}</div>
+          <div style="font-size: 14px; line-height: 1.75; color: #374151; white-space: pre-wrap;">${html.body}</div>
 
           <!-- Footer -->
           <hr style="border: none; border-top: 1px solid #f0f0f0; margin: 32px 0 16px;" />
