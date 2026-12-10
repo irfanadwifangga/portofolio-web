@@ -13,11 +13,22 @@ const ACCENT = ["accent"] as const;
 const LAYERS = [
   { blur: 6, scale: 0.35, spacing: 170, dark: 0.2, light: 0.16, scroll: 0.06, pointer: 6 },
   { blur: 3, scale: 0.5, spacing: 250, dark: 0.26, light: 0.2, scroll: 0.14, pointer: 14 },
-  { blur: 1.4, scale: 1, spacing: 340, dark: 0.34, light: 0.26, scroll: 0.26, pointer: 26 }
+  { blur: 0.9, scale: 1, spacing: 340, dark: 0.4, light: 0.3, scroll: 0.26, pointer: 26 }
 ] as const;
 
 /** Extra width so pointer movement never uncovers an edge. */
 const BLEED = 40;
+
+// Invented, code-like names. They are scenery, so they are not translated.
+const SERVICES = ["client", "gateway", "orders", "payments", "worker", "queue", "database", "cache"];
+const CALLS = [
+  "POST /checkout", "createOrder()", "verifySignature()", "SELECT … FOR UPDATE",
+  "publish(order.paid)", "grantItem()", "GET /status", "BEGIN", "COMMIT",
+  "retry(3)", "invalidate(cart)", "enqueue(job)"
+];
+const REPLIES = ["200 OK", "201 Created", "ack", "rows: 1", "cache hit", "202 Accepted", "done"];
+
+const pick = (list: string[], random: () => number) => list[Math.floor(random() * list.length)];
 
 /** Seeded, so the diagram is the same on every visit and redraw. */
 function seeded(seed: number) {
@@ -48,6 +59,9 @@ function drawTile(
   );
   const messages: Message[] = [];
 
+  ctx.font = "13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+  ctx.textAlign = "center";
+
   ctx.lineWidth = 1.5;
   ctx.setLineDash([4, 6]);
   for (const x of lanes) {
@@ -57,7 +71,16 @@ function drawTile(
     ctx.stroke();
   }
 
-  for (let y = 30 + random() * 40; y < height - 30; y += 46 + random() * 46) {
+  // Participant heads, once per tile.
+  ctx.setLineDash([]);
+  lanes.forEach((x, i) => {
+    const name = SERVICES[(i + Math.floor(spacing / 50)) % SERVICES.length];
+    ctx.clearRect(x - 52, 84, 104, 30);
+    ctx.strokeRect(x - 52, 84, 104, 30);
+    ctx.fillText(name, x, 104);
+  });
+
+  for (let y = 140 + random() * 30; y < height - 30; y += 46 + random() * 46) {
     const a = Math.floor(random() * count);
     const step = 1 + Math.floor(random() * 2);
     const b = a + step < count ? a + step : a - step;
@@ -67,7 +90,8 @@ function drawTile(
     messages.push({ from, to, y });
 
     // Every third message or so is a dashed reply.
-    ctx.setLineDash(random() < 0.3 ? [7, 5] : []);
+    const reply = random() < 0.3;
+    ctx.setLineDash(reply ? [7, 5] : []);
     ctx.beginPath();
     ctx.moveTo(from, y);
     ctx.lineTo(to, y);
@@ -79,8 +103,8 @@ function drawTile(
     ctx.lineTo(to - 9 * direction, y + 5);
     ctx.fill();
 
-    // A label stand-in and the activation bar the message opens.
-    ctx.fillRect((from + to) / 2 - 28, y - 11, 32 + random() * 36, 4);
+    // The message's name and the activation bar it opens.
+    ctx.fillText(pick(reply ? REPLIES : CALLS, random), (from + to) / 2, y - 8);
     ctx.setLineDash([]);
     ctx.strokeRect(to - 5, y, 10, 22 + random() * 40);
   }
@@ -161,10 +185,11 @@ export function FlowBackdrop() {
       source.strokeStyle = source.fillStyle = colors.accent;
       const messages = drawTile(source, width, tile, layer.spacing, seeded(11 + index * 97));
 
+      // Narrow screens put body text right over the labels, so dim them there.
       const canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h * 2;
-      canvas.style.cssText = `position:absolute;inset:0;width:100%;height:100%;opacity:${layer[theme]}`;
+      canvas.style.cssText = `position:absolute;inset:0;width:100%;height:100%;opacity:${layer[theme] * (vw < 768 ? 0.55 : 1)}`;
       const ctx = canvas.getContext("2d")!;
       // Only the shadow lands on the canvas: the sharp copy is drawn off to
       // the side and its blurred shadow is offset back into place.
