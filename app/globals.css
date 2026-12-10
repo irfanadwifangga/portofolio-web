@@ -49,8 +49,6 @@
   --shadow: #000000;
   /* DecryptedText's scramble state. Decorative, not body text. */
   --encrypted: #454a53;
-  /* ShapeGrid lines in the section entrance bands. */
-  --grid-line: #1b1d23;
 }
 
 :root[data-theme="light"] {
@@ -91,7 +89,6 @@
   --on-accent: #ffffff;
   --shadow: #64748b;
   --encrypted: #c3c8d0;
-  --grid-line: #e6e8ec;
 }
 
 @theme inline {
@@ -291,4 +288,23 @@ html {
 html:not([lang="id"]) [data-locale="id"],
 html[lang="id"] [data-locale="en"] {
   display: none !important;
+}
+
+/* A message travelling along an arrow in FlowBackdrop. */
+.flow-pulse {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--accent) 0 22%, transparent 70%);
+  opacity: 0;
+  animation: flow-pulse 5.5s linear infinite;
+}
+
+@keyframes flow-pulse {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  6% { opacity: 0.8; }
+  34% { opacity: 0.8; }
+  40%, 100% { transform: translate3d(var(--travel), 0, 0); opacity: 0; }
 }

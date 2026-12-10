@@ -22,10 +22,8 @@ export const ALLOWLIST = new Set([
   "components/card-swap.tsx",
   "components/click-spark.tsx",
   "components/decrypted-text.tsx",
-  "components/faulty-terminal.tsx",
   "components/line-sidebar.tsx",
   "components/orbit-images.tsx",
-  "components/shape-grid.tsx",
   "components/shuffle.tsx",
   "components/staggered-menu.tsx"
 ]);

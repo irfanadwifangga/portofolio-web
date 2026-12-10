@@ -1,5 +1,4 @@
 import DecryptedText from "@/components/decrypted-text";
-import { HeroBackdrop } from "@/components/hero-backdrop";
 import { CodeEditor } from "@/components/code-editor";
 import { getDictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locales";
@@ -24,8 +23,6 @@ export function Hero({ locale }: { locale: Locale }) {
 
   return (
     <section id="top" className="relative flex min-h-screen items-center overflow-hidden pt-14">
-      <HeroBackdrop />
-
       <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
         <div className="min-w-0">
           <p className="font-mono text-xs tracking-widest text-accent uppercase">
