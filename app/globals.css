@@ -123,7 +123,6 @@
   --color-encrypted: var(--encrypted);
   --font-sans: var(--font-geist-sans);
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --font-pixel: var(--font-pixel-src), "Courier New", monospace;
 
   /* type scale — one ladder, no arbitrary px values in components */
   --text-2xs: 0.75rem; /* 12px — chips, badges */

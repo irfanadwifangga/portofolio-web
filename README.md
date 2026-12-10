@@ -25,13 +25,10 @@ CSS v4.
 - **Theme** — light and dark. A first visit follows the OS setting; the header
   toggle overrides it and is remembered. Both themes are held to measured
   contrast: 4.5:1 for text and 3:1 for brand marks.
-- **Motion** — GSAP for the stack, orbits and section titles; `motion` for
+- **Motion** — GSAP for the card stack and orbits; `motion` for
   reveals; Lenis for smooth scrolling. Everything honours
   `prefers-reduced-motion`.
-- **Fonts** — JetBrains Mono and Press Start 2P alongside Geist Sans. All three
-  are served from this origin at runtime; Press Start 2P is fetched from Google
-  Fonts once at build time by `next/font` and then self-hosted, so a build needs
-  network access but a page view never does.
+- **Fonts** — Geist Sans and JetBrains Mono, both served from this origin.
 
 ## Getting started
 
