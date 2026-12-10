@@ -140,6 +140,7 @@ export function ContactForm({
   const [honeypot, setHoneypot] = React.useState("");
   const [scriptError, setScriptError] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
+  const bodyId = React.useId();
 
   /* ---- helpers ---- */
 
@@ -298,7 +299,13 @@ export function ContactForm({
 
         {/* ---- Message body ---- */}
         <div className="relative">
+          <label htmlFor={bodyId} className="sr-only">
+            {copy.bodyPlaceholder}
+          </label>
           <textarea
+            id={bodyId}
+            aria-invalid={Boolean(errors.body)}
+            aria-describedby={errors.body ? `${bodyId}-error` : undefined}
             placeholder={copy.bodyPlaceholder}
             value={form.body}
             onChange={set("body")}
@@ -316,7 +323,7 @@ export function ContactForm({
             {form.body.length}/{MAX_BODY}
           </span>
           {errors.body && (
-            <p className="px-5 pb-3 font-mono text-xs text-red-400 light:text-red-600">
+            <p id={`${bodyId}-error`} className="px-5 pb-3 font-mono text-xs text-red-400 light:text-red-600">
               {errors.body}
             </p>
           )}
@@ -399,47 +406,35 @@ function FormField({
   error?: string;
   autoComplete?: string;
 }) {
+  const id = React.useId();
+
   return (
-    <div className="group relative flex items-center gap-0">
-      <label className="w-20 shrink-0 px-5 py-3 font-mono text-xs text-muted-2 transition-colors group-focus-within:text-accent">
-        {label}
-      </label>
-      <div className="flex-1">
+    <div className="group">
+      <div className="flex items-center">
+        <label
+          htmlFor={id}
+          className="w-20 shrink-0 px-5 py-3 font-mono text-xs text-muted-2 transition-colors group-focus-within:text-accent">
+          {label}
+        </label>
         <input
+          id={id}
           type={type}
           placeholder={placeholder}
           value={value}
           onChange={onChange}
           autoComplete={autoComplete}
-          className={`w-full bg-transparent py-3 pr-5 font-mono text-sm text-foreground placeholder:text-muted-2/50 focus:outline-none ${
-            error ? "text-red-400 light:text-red-600" : ""
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={`min-w-0 flex-1 bg-transparent py-3 pr-5 font-mono text-sm placeholder:text-muted-2/50 focus:outline-none ${
+            error ? "text-red-400 light:text-red-600" : "text-foreground"
           }`}
         />
       </div>
-      {/* Inline error icon */}
-      <div
-        className={`absolute right-4 flex items-center transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none ${
-          error ? "scale-100 opacity-100" : "pointer-events-none scale-50 opacity-0"
-        }`}
-        title={error}
-      >
-          <svg
-            width={14}
-            height={14}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-red-400 light:text-red-600"
-            aria-hidden
-          >
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-      </div>
+      {error ? (
+        <p id={`${id}-error`} className="pr-5 pb-2 pl-20 font-mono text-xs text-red-400 light:text-red-600">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

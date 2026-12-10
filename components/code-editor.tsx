@@ -120,8 +120,16 @@ export function CodeEditor({ langIcons, tabsLabel }: CodeEditorProps) {
           The scramble therefore runs per line rather than over the whole
           string: every line starts at once and resolves left to right, instead
           of one long top-to-bottom crawl through 400+ characters. */}
-      <div className="min-h-auto overflow-hidden px-5 py-5">
-        <div className="table w-full font-mono text-code">
+      {/* Every snippet is also laid out invisibly in the same grid cell, so the
+          panel is as tall as the tallest one at any width (long lines wrap on
+          phones) and switching tabs does not shift the page. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden px-5 py-5">
+        {codeSnippets.map((s) => (
+          <div key={s.id} aria-hidden className="invisible col-start-1 row-start-1 table w-full font-mono text-code">
+            {highlight(s.code, s.id)}
+          </div>
+        ))}
+        <div className="col-start-1 row-start-1 table w-full self-start font-mono text-code">
           {decoded
             ? highlight(snippet.code, snippet.id)
             : lines.map((line, i) => (

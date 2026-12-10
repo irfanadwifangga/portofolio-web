@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import nodemailer from "nodemailer";
 import { validateContact, type ContactPayload } from "@/lib/contact-validation";
 import { escapeHtml } from "@/lib/escape-html";
@@ -159,8 +160,14 @@ export async function sendEmail(
   const error = validateContact(payload);
   if (error) return { ok: false, message: t[error] };
 
-  /* --- rate limit (best-effort — no real IP in dev) --- */
-  const ip = payload.email; // use sender email as key since we don't have req headers in Server Actions
+  /* --- rate limit (best-effort, per server instance) --- */
+  // Vercel overwrites these headers, so the visitor cannot choose the key. The
+  // sender address is only the fallback for hosts that send neither.
+  const requestHeaders = await headers();
+  const ip =
+    requestHeaders.get("x-real-ip") ||
+    requestHeaders.get("x-forwarded-for")?.split(",")[0].trim() ||
+    payload.email;
   if (isRateLimited(ip)) {
     return { ok: false, message: t.rateLimited };
   }

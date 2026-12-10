@@ -137,7 +137,7 @@ export const en = {
     }
   },
   footer: {
-    builtWith: "Built with Next.js, Tailwind CSS & Motion"
+    builtWith: "Built with Next.js, Tailwind CSS & GSAP"
   },
   notFound: {
     title: "Page not found — Irfana Dwi Fangga",
