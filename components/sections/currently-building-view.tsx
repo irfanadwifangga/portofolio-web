@@ -13,7 +13,7 @@ export interface CurrentlyBuildingViewProps {
   /** The projects, already resolved to one language by the server parent. */
   projects: ResolvedProject[];
   /** `showing` fills {name} {index} {total}; `imageAlt` fills {name} {role}. */
-  copy: { showing: string; imageAlt: string };
+  copy: { showing: string; imageAlt: string; newTab: string };
   /**
    * One finished row of tech marks per project, in the same order as
    * `projects`. Rendered by the server parent because @thesvg/react bundles
@@ -22,6 +22,29 @@ export interface CurrentlyBuildingViewProps {
    * time: they are markup in the initial payload, not modules to download.
    */
   techRows: ReactNode[];
+}
+
+/** What is private or public about a project, and the public addresses. */
+function ProjectAccess({ project, newTab }: { project: ResolvedProject; newTab: string }) {
+  if (!project.access && project.links.length === 0) return null;
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 font-mono text-xs">
+      {project.access ? <span className="text-muted-2">{project.access}</span> : null}
+      {project.links.map((link) => (
+        <a
+          key={link.href}
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-1 text-foreground underline decoration-border underline-offset-4 hover:decoration-accent focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none">
+          {link.label}
+          <span aria-hidden>↗</span>
+          <span className="sr-only">{newTab}</span>
+        </a>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -80,6 +103,8 @@ export function CurrentlyBuildingView({ projects, techRows, copy }: CurrentlyBui
                 <p className="mt-5 text-sm leading-relaxed text-muted">
                   {project.summary}
                 </p>
+
+                <ProjectAccess project={project} newTab={copy.newTab} />
 
                 <div className="mt-6 flex flex-wrap items-center gap-2">
                   {techRows[active]}
@@ -172,6 +197,7 @@ export function CurrentlyBuildingView({ projects, techRows, copy }: CurrentlyBui
                     <p className="mt-3 text-sm leading-relaxed text-muted">
                       {p.summary}
                     </p>
+                    <ProjectAccess project={p} newTab={copy.newTab} />
                     <div className="mt-5 flex flex-wrap items-center gap-2">
                       {techRows[i]}
                     </div>

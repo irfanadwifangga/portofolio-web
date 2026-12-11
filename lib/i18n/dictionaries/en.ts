@@ -21,7 +21,7 @@ export const en = {
   },
   sections: {
     top: { label: "Home", aria: "Back to the top" },
-    building: { label: "Building", aria: "What I am currently building" },
+    building: { label: "Projects", aria: "Production systems I have worked on" },
     deepDives: { label: "Deep-dives", aria: "Engineering deep-dives" },
     sideProject: { label: "Side project", aria: "Side project" },
     stack: { label: "Stack", aria: "Tech stack" },
@@ -56,15 +56,16 @@ export const en = {
   },
   hero: {
     role: "Fullstack Developer",
-    lead: "I build the parts of a product most people never see — payment flows that can't double-charge, real-time bridges that can't drop a message, APIs that hold up under concurrent writes. Currently freelancing across three production systems, backend-first.",
+    lead: "I build the parts of a product most people never see — payment flows that can't double-charge, real-time bridges that can't drop a message, APIs that hold up under concurrent writes. Now a Functional Consultant at PT Megatama Inti Solusi, and still freelancing on Seria and GM Workspace.",
     primaryCta: "See the systems",
     secondaryCta: "Get in touch",
     location: "Bandar Lampung, Indonesia · building since Aug 2023",
+    downloadCv: "Download CV",
     editorTabs: "Profile in each language"
   },
   building: {
-    title: "Currently building",
-    description: "Three production systems, running concurrently, all backend-first.",
+    title: "Production systems",
+    description: "Two still in active work, one built during my internship. All backend-first.",
     showing: "Showing {name}, {index} of {total}",
     imageAlt: "{name} — {role}"
   },
@@ -92,7 +93,7 @@ export const en = {
     title: "Let's talk",
     description:
       "Bandar Lampung, Indonesia. Open to remote fullstack roles — backend-first — and open to discussing relocation for the right one.",
-    available: "Available for new work",
+    available: "Open to freelance work",
     form: {
       title: "New Message",
       from: "From",

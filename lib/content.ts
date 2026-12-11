@@ -20,6 +20,9 @@ export interface Project {
   period: Period;
   org: Localized<string>;
   summary: Localized<string>;
+  /** Why there is little or nothing to click: what is private, what is public. */
+  access?: Localized<string>;
+  links?: { label: Localized<string>; href: string }[];
   stack: string[];
 }
 
@@ -34,6 +37,14 @@ export const projects: Project[] = [
       en: "The web ecosystem for a Minecraft server community — storefront, admin CMS, and a Java/Spigot plugin that bridges the web backend to the live game server over RCON. Payment gateway (Duitku) integration with signature verification and webhook idempotency.",
       id: "Ekosistem web untuk komunitas server Minecraft — storefront, CMS admin, dan plugin Java/Spigot yang menghubungkan backend web ke server game yang sedang berjalan lewat RCON. Integrasi payment gateway (Duitku) dengan verifikasi signature dan webhook yang idempoten."
     },
+    access: {
+      en: "Public landing page and store · source code private",
+      id: "Landing page dan store publik · source code private"
+    },
+    links: [
+      { label: { en: "Website", id: "Situs web" }, href: "https://www.seria.id" },
+      { label: { en: "Store", id: "Store" }, href: "https://www.store.seria.id" }
+    ],
     stack: [
       "Next.js",
       "TypeScript",
@@ -56,6 +67,7 @@ export const projects: Project[] = [
       en: "An internal management platform for a YouTube production team — automated payroll, a tiered bonus engine driven by asynchronous view-count syncing, and Google Drive integration with OAuth + encrypted token storage.",
       id: "Platform manajemen internal untuk tim produksi YouTube — penggajian otomatis, mesin bonus bertingkat yang digerakkan sinkronisasi jumlah view secara asinkron, dan integrasi Google Drive dengan OAuth + penyimpanan token terenkripsi."
     },
+    access: { en: "Private client project", id: "Proyek private milik klien" },
     stack: [
       "Next.js",
       "TypeScript",
@@ -102,12 +114,12 @@ export const deepDives: DeepDive[] = [
     },
     approach: {
       en: [
-        "Verify every callback against Duitku's MD5 signature before touching the database",
+        "Verify every callback against Duitku's HMAC-SHA256 signature before touching the database",
         "Treat the order row as the source of truth — a webhook for an already-PAID order short-circuits instead of re-granting",
         "Only call the RCON bridge to grant the in-game item after the order state transition commits"
       ],
       id: [
-        "Memverifikasi setiap callback dengan signature MD5 dari Duitku sebelum menyentuh database",
+        "Memverifikasi setiap callback dengan signature HMAC-SHA256 dari Duitku sebelum menyentuh database",
         "Menjadikan baris pesanan sebagai sumber kebenaran — webhook untuk pesanan yang sudah PAID langsung dihentikan, bukan memberikan item lagi",
         "Baru memanggil jembatan RCON untuk memberikan item di dalam game setelah perubahan status pesanan tersimpan"
       ]
@@ -205,11 +217,20 @@ export interface ExperienceEntry {
   org: string;
   role: Localized<string>;
   period: Period;
-  location: Localized<string>;
+  location?: Localized<string>;
   bullets: Localized<string[]>;
 }
 
 export const experience: ExperienceEntry[] = [
+  {
+    org: "PT Megatama Inti Solusi",
+    role: { en: "Functional Consultant", id: "Functional Consultant" },
+    period: { start: "2026-11", end: "present" },
+    bullets: {
+      en: ["Working on Microsoft Dynamics 365 Business Central in the AI division"],
+      id: ["Mengerjakan Microsoft Dynamics 365 Business Central di divisi AI"]
+    }
+  },
   {
     org: "GM Workspace",
     role: { en: "Freelance Fullstack Developer", id: "Fullstack Developer Freelance" },
@@ -260,17 +281,17 @@ export const experience: ExperienceEntry[] = [
   },
   {
     org: "Politeknik Negeri Lampung",
-    role: { en: "D3 Information Technology", id: "D3 Teknologi Informasi" },
-    period: { start: "2023-08", end: "present" },
+    role: { en: "D3 Informatics Management", id: "D3 Manajemen Informatika" },
+    period: { start: "2023-08", end: "2026-09" },
     location: { en: "Bandar Lampung, Indonesia", id: "Bandar Lampung, Indonesia" },
     bullets: {
       en: [
         "Best Presentation winner at Expo 2025 for a digital building-reservation system for the campus — Next.js, Redis (Upstash), Supabase Postgres",
-        "Where the hands-on development track started — three years in, still going"
+        "Graduated in September 2026 with a final GPA of 3.76"
       ],
       id: [
         "Juara Best Presentation di Expo 2025 untuk sistem reservasi gedung digital kampus — Next.js, Redis (Upstash), Supabase Postgres",
-        "Titik awal perjalanan saya di pengembangan secara langsung — tiga tahun berjalan, dan masih berlanjut"
+        "Lulus September 2026 dengan IPK 3,76"
       ]
     }
   }

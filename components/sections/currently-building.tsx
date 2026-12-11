@@ -34,7 +34,7 @@ export function CurrentlyBuilding({ locale }: { locale: Locale }) {
       <CurrentlyBuildingView
         projects={projects.map((p) => resolveProject(p, locale))}
         techRows={techRows}
-        copy={{ showing: t.showing, imageAlt: t.imageAlt }}
+        copy={{ showing: t.showing, imageAlt: t.imageAlt, newTab: getDictionary(locale).common.newTab }}
       />
     </section>
   );

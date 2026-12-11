@@ -16,7 +16,7 @@ export const id: Dictionary = {
   },
   sections: {
     top: { label: "Beranda", aria: "Kembali ke atas" },
-    building: { label: "Proyek", aria: "Proyek yang sedang saya bangun" },
+    building: { label: "Proyek", aria: "Sistem produksi yang pernah saya kerjakan" },
     deepDives: { label: "Bedah sistem", aria: "Bedah sistem secara teknis" },
     sideProject: { label: "Proyek pribadi", aria: "Proyek pribadi" },
     stack: { label: "Teknologi", aria: "Teknologi yang saya pakai" },
@@ -51,15 +51,16 @@ export const id: Dictionary = {
   },
   hero: {
     role: "Fullstack Developer",
-    lead: "Saya membangun bagian produk yang jarang terlihat — alur pembayaran yang tidak bisa menagih dua kali, jembatan real-time yang tidak kehilangan pesan, dan API yang tetap kokoh saat menerima banyak tulisan bersamaan. Saat ini freelance di tiga sistem produksi, dengan fokus backend.",
+    lead: "Saya membangun bagian produk yang jarang terlihat — alur pembayaran yang tidak bisa menagih dua kali, jembatan real-time yang tidak kehilangan pesan, dan API yang tetap kokoh saat menerima banyak tulisan bersamaan. Sekarang Functional Consultant di PT Megatama Inti Solusi, sambil tetap freelance untuk Seria dan GM Workspace.",
     primaryCta: "Lihat sistemnya",
     secondaryCta: "Hubungi saya",
     location: "Bandar Lampung, Indonesia · membangun sejak Agu 2023",
+    downloadCv: "Unduh CV",
     editorTabs: "Profil dalam setiap bahasa"
   },
   building: {
-    title: "Sedang dibangun",
-    description: "Tiga sistem produksi, berjalan bersamaan, semuanya berfokus pada backend.",
+    title: "Sistem produksi",
+    description: "Dua masih aktif dikerjakan, satu dibangun saat magang. Semuanya berfokus pada backend.",
     showing: "Menampilkan {name}, {index} dari {total}",
     imageAlt: "{name} — {role}"
   },
@@ -87,7 +88,7 @@ export const id: Dictionary = {
     title: "Mari ngobrol",
     description:
       "Bandar Lampung, Indonesia. Terbuka untuk posisi fullstack remote — dengan fokus backend — dan terbuka membahas relokasi untuk kesempatan yang tepat.",
-    available: "Terbuka untuk pekerjaan baru",
+    available: "Terbuka untuk proyek freelance",
     form: {
       title: "Pesan Baru",
       from: "Dari",

@@ -34,7 +34,7 @@ const me: Profile = {
   location: "Bandar Lampung, ID",
   role: "Fullstack Developer",
   focus: ["Payments", "Real-time", "Concurrency"],
-  education: "D3 IT @ Politeknik Negeri Lampung",
+  education: "D3 Manajemen Informatika, Polinela",
 };
 
 const introduce = () =>
@@ -86,7 +86,7 @@ me = Profile(
     location="Bandar Lampung, ID",
     role="Fullstack Developer",
     focus=["Django REST", "Celery", "Postgres"],
-    education="D3 IT @ Politeknik Negeri Lampung",
+    education="D3 Manajemen Informatika, Polinela",
 )`,
   },
   {

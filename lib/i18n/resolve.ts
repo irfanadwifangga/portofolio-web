@@ -16,6 +16,8 @@ export interface ResolvedProject {
   period: string;
   org: string;
   summary: string;
+  access?: string;
+  links: { label: string; href: string }[];
 }
 
 export function resolveProject(project: Project, locale: Locale): ResolvedProject {
@@ -25,7 +27,9 @@ export function resolveProject(project: Project, locale: Locale): ResolvedProjec
     role: project.role[locale],
     period: formatPeriod(project.period, locale),
     org: project.org[locale],
-    summary: project.summary[locale]
+    summary: project.summary[locale],
+    access: project.access?.[locale],
+    links: (project.links ?? []).map((l) => ({ label: l.label[locale], href: l.href }))
   };
 }
 

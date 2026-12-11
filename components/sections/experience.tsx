@@ -30,7 +30,9 @@ export function Experience({ locale }: { locale: Locale }) {
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-accent">{e.role[locale]}</p>
-                <p className="mt-1 text-xs text-muted-2">{e.location[locale]}</p>
+                {e.location ? (
+                  <p className="mt-1 text-xs text-muted-2">{e.location[locale]}</p>
+                ) : null}
                 <ul className="mt-5 space-y-2.5">
                   {e.bullets[locale].map((b) => (
                     <li

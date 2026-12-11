@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import DecryptedText from "@/components/decrypted-text";
 import { CodeEditor } from "@/components/code-editor";
 import { getDictionary } from "@/lib/i18n";
@@ -18,8 +20,12 @@ const LANG_ICONS = {
   go: <GoMark width={14} height={14} />
 };
 
+/** The button appears once this file is in public/. Checked at build time. */
+const CV_PATH = "/Irfana-Dwi-Fangga-CV.pdf";
+
 export function Hero({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).hero;
+  const hasCv = existsSync(join(process.cwd(), "public", CV_PATH));
 
   return (
     <section id="top" className="relative flex min-h-screen items-center overflow-hidden pt-14">
@@ -72,6 +78,14 @@ export function Hero({ locale }: { locale: Locale }) {
                 encryptedClassName="text-muted-2"
               />
             </a>
+            {hasCv ? (
+              <a
+                href={CV_PATH}
+                download
+                className="rounded-md border border-border bg-background hover:bg-accent-soft/20 px-5 py-2.5 font-mono text-sm text-foreground transition-[border-color,transform] duration-150 ease-out hover:border-accent active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none">
+                {t.downloadCv}
+              </a>
+            ) : null}
           </div>
           <p className="mt-8 font-mono text-xs text-muted-2">
             <DecryptedText
