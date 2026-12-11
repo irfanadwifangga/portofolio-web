@@ -43,12 +43,12 @@ function themedMark(dark: MarkId, light: MarkId, lightClass = ""): IconType {
  * Marks whose default artwork fails 3:1 on the light page, as measured by
  * scripts/theme-audit.mjs.
  *
- * Baked-in white fills (about 1.05:1): Prisma, shadcn/ui, Go, PHP and Vercel.
+ * Baked-in white fills (about 1.05:1): Prisma, shadcn/ui, Go and Vercel.
  * Each ships a light variant.
  *
  * Brand colours too pale for a light surface: React #58C4DC (1.93:1), Tailwind
- * #38bdf8 (2.14:1), Spigot #ED8106 (2.71:1), Spring #68bd45 (2.23:1), Upstash
- * #00c98d (2.05:1) and Postman #ff6c37 (2.67:1). React ships a light variant
+ * #38bdf8 (2.14:1), Spigot #ED8106 (2.71:1) and Upstash
+ * #00c98d (2.05:1). React ships a light variant
  * (#087EA4). The others use their mono glyph in a darker shade that clears
  * 3.3:1 on every light surface.
  *
@@ -63,13 +63,19 @@ export const PrismaMark = themedMark("prisma", "prisma-light");
 export const ShadcnMark = themedMark("shadcn", "shadcn-light");
 export const GoMark = themedMark("go", "go-light");
 export const ReactMark = themedMark("react", "react-light");
-export const PhpMark = themedMark("php", "php-light");
 export const VercelMark = themedMark("vercel", "vercel-light");
 export const TailwindMark = themedMark("tailwind", "tailwind-mono", "text-[#0284c7]");
 export const SpigotMark = themedMark("spigot", "spigot-mono", "text-[#b45309]");
-export const SpringMark = themedMark("spring", "spring-mono", "text-[#519336]");
-export const UpstashMark = themedMark("upstash", "upstash-mono", "text-[#009568]");
 export const PostmanMark = themedMark("postman", "postman-mono", "text-[#db5d2f]");
+export const AstroMark = themedMark("astro", "astro-light");
+export const UpstashMark = themedMark("upstash", "upstash-mono", "text-[#009568]");
+
+/** Not in the icon set: the logo ships as a file, drawn inside an <svg>. */
+export const PowerAutomateMark: IconType = (props) => (
+  <svg viewBox="0 0 32 32" aria-hidden {...props}>
+    <image href="/power-automate.png" width="32" height="32" />
+  </svg>
+);
 
 /**
  * Label → brand icon for the chips shown on project cards.

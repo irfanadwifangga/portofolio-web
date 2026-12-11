@@ -15,4 +15,4 @@ export const SITE_NAME = "Irfana Dwi Fangga";
 /** Bare host, for display. Derived so it can never disagree with SITE_URL. */
 export const SITE_HOST = new URL(SITE_URL).host;
 
-export const SITE_LOCATION = "Bandar Lampung, Indonesia";
+export const SITE_LOCATION = "Jakarta Barat, Indonesia";

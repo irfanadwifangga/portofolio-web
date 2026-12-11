@@ -9,7 +9,7 @@ export const id: Dictionary = {
   meta: {
     title: "Irfana Dwi Fangga — Fullstack Developer",
     description:
-      "Fullstack developer dengan fokus backend — sistem pembayaran yang kritis, integrasi real-time, dan REST API. Next.js, Django, Prisma, Java.",
+      "Fullstack developer dengan fokus backend — sistem pembayaran yang kritis, integrasi real-time, dan REST API. Next.js, TypeScript, Go, Prisma.",
     tagline: "Fullstack Developer — fokus backend",
     ogLocale: "id_ID",
     ogSpecialties: ["Sistem pembayaran kritis", "Integrasi real-time", "REST API"]
@@ -47,14 +47,15 @@ export const id: Dictionary = {
   },
   common: {
     logoAlt: "Logo",
-    newTab: "(terbuka di tab baru)"
+    newTab: "(terbuka di tab baru)",
+    backToTop: "Kembali ke atas"
   },
   hero: {
     role: "Fullstack Developer",
     lead: "Saya membangun bagian produk yang jarang terlihat — alur pembayaran yang tidak bisa menagih dua kali, jembatan real-time yang tidak kehilangan pesan, dan API yang tetap kokoh saat menerima banyak tulisan bersamaan. Sekarang Functional Consultant di PT Megatama Inti Solusi, sambil tetap freelance untuk Seria dan GM Workspace.",
     primaryCta: "Lihat sistemnya",
     secondaryCta: "Hubungi saya",
-    location: "Bandar Lampung, Indonesia · membangun sejak Agu 2023",
+    location: "Jakarta Barat, Indonesia · membangun sejak Agu 2023",
     downloadCv: "Unduh CV",
     editorTabs: "Profil dalam setiap bahasa"
   },
@@ -87,7 +88,7 @@ export const id: Dictionary = {
   contact: {
     title: "Mari ngobrol",
     description:
-      "Bandar Lampung, Indonesia. Terbuka untuk posisi fullstack remote — dengan fokus backend — dan terbuka membahas relokasi untuk kesempatan yang tepat.",
+      "Jakarta Barat, Indonesia. Terbuka untuk proyek freelance remote, dengan fokus backend.",
     available: "Terbuka untuk proyek freelance",
     form: {
       title: "Pesan Baru",

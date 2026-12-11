@@ -13,7 +13,7 @@ export const en = {
   meta: {
     title: "Irfana Dwi Fangga — Fullstack Developer",
     description:
-      "Fullstack developer, backend-first — payment-critical systems, real-time integrations, and REST APIs. Next.js, Django, Prisma, Java.",
+      "Fullstack developer, backend-first — payment-critical systems, real-time integrations, and REST APIs. Next.js, TypeScript, Go, Prisma.",
     tagline: "Fullstack Developer — backend-first",
     ogLocale: "en_US",
     // Kept short on purpose: three chips have to fit one 1040px row at 20px mono.
@@ -52,14 +52,15 @@ export const en = {
   },
   common: {
     logoAlt: "Logo",
-    newTab: "(opens in a new tab)"
+    newTab: "(opens in a new tab)",
+    backToTop: "Back to top"
   },
   hero: {
     role: "Fullstack Developer",
     lead: "I build the parts of a product most people never see — payment flows that can't double-charge, real-time bridges that can't drop a message, APIs that hold up under concurrent writes. Now a Functional Consultant at PT Megatama Inti Solusi, and still freelancing on Seria and GM Workspace.",
     primaryCta: "See the systems",
     secondaryCta: "Get in touch",
-    location: "Bandar Lampung, Indonesia · building since Aug 2023",
+    location: "Jakarta Barat, Indonesia · building since Aug 2023",
     downloadCv: "Download CV",
     editorTabs: "Profile in each language"
   },
@@ -92,7 +93,7 @@ export const en = {
   contact: {
     title: "Let's talk",
     description:
-      "Bandar Lampung, Indonesia. Open to remote fullstack roles — backend-first — and open to discussing relocation for the right one.",
+      "Jakarta Barat, Indonesia. Open to remote freelance work, backend-first.",
     available: "Open to freelance work",
     form: {
       title: "New Message",

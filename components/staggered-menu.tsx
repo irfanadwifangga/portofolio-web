@@ -647,7 +647,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
 .sm-scope .staggered-menu-wrapper { position: relative; width: 100%; height: 100%; z-index: 40; pointer-events: none; }
 .sm-scope .staggered-menu-header > * { pointer-events: auto; }
 .sm-scope .sm-logo { display: flex; align-items: center; user-select: none; }
-.sm-scope .sm-toggle { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; background: transparent; border: none; cursor: pointer; font-weight: 500; line-height: 1; overflow: visible; }
+.sm-scope .sm-toggle { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; background: transparent; border: none; cursor: var(--cursor-pointer); font-weight: 500; line-height: 1; overflow: visible; }
 /* The travel transform lives on this wrapper, not the button: gsap writes an
    inline transform on the button while tweening its colour, which would
    override any transform set from CSS. */
@@ -687,7 +687,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
 .sm-scope .sm-socials-link { font-family: var(--font-mono); font-size: 0.9375rem; font-weight: 500; color: var(--muted); text-decoration: none; position: relative; padding: 0.6rem 0; display: inline-flex; align-items: center; min-height: 44px; transition: color 0.3s ease, opacity 0.3s ease; }
 .sm-scope .sm-socials-link:hover { color: var(--sm-accent, var(--accent)); }
 .sm-scope .sm-panel-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.sm-scope .sm-panel-item { position: relative; color: var(--foreground); font-weight: 600; font-size: 2.4rem; cursor: pointer; line-height: 1; letter-spacing: -1px; text-transform: uppercase; transition: color 0.25s; display: inline-block; text-decoration: none; padding-right: 1.6em; }
+.sm-scope .sm-panel-item { position: relative; color: var(--foreground); font-weight: 600; font-size: 2.4rem; cursor: var(--cursor-pointer); line-height: 1; letter-spacing: -1px; text-transform: uppercase; transition: color 0.25s; display: inline-block; text-decoration: none; padding-right: 1.6em; }
 .sm-scope .sm-panel-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 .sm-scope .sm-panel-itemLabel { display: inline-block; will-change: transform; transform-origin: 50% 100%; }
 .sm-scope .sm-panel-item:hover { color: var(--sm-accent, var(--accent)); }

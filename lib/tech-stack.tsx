@@ -2,15 +2,14 @@ import type { ComponentType, SVGProps } from "react";
 // Every icon draws from the page's mark sprite (lib/marks.tsx); the themed
 // marks switch artwork on the light page.
 import {
+  AstroMark,
   GoMark,
   markIcon,
-  PhpMark,
   PostmanMark,
+  PowerAutomateMark,
   PrismaMark,
   ReactMark,
-  SpringMark,
   TailwindMark,
-  UpstashMark,
   VercelMark
 } from "@/lib/tech-icons";
 
@@ -28,16 +27,16 @@ export interface TechGroup {
   items: TechItem[];
 }
 
+/* Only what a project on this page, or the day job, actually uses. */
 export const techGroups: TechGroup[] = [
   {
     category: { en: "Languages", id: "Bahasa pemrograman" },
     items: [
-      { name: "JavaScript", Icon: markIcon("javascript") },
-      { name: "TypeScript", Icon: markIcon("typescript") },
+      { name: "TypeScript / JavaScript", Icon: markIcon("typescript") },
+      { name: "Python", Icon: markIcon("python") },
       { name: "Go", Icon: GoMark },
       { name: "Java", Icon: markIcon("java") },
-      { name: "Python", Icon: markIcon("python") },
-      { name: "PHP", Icon: PhpMark }
+      { name: "C#", Icon: markIcon("csharp") }
     ]
   },
   {
@@ -45,41 +44,44 @@ export const techGroups: TechGroup[] = [
     items: [
       { name: "Next.js", Icon: markIcon("nextjs") },
       { name: "React", Icon: ReactMark },
-      { name: "Tailwind CSS", Icon: TailwindMark },
-      { name: "HeroUI", Icon: markIcon("heroui") }
+      { name: "Astro", Icon: AstroMark },
+      { name: "Vite", Icon: markIcon("vite") },
+      { name: "Tailwind CSS", Icon: TailwindMark }
     ]
   },
   {
     category: { en: "Backend", id: "Backend" },
     items: [
       { name: "Node.js", Icon: markIcon("nodejs") },
-      { name: "Django REST", Icon: markIcon("django") },
-      { name: "Spring", Icon: SpringMark },
-      { name: "Prisma", Icon: PrismaMark },
-      { name: "NextAuth", Icon: markIcon("authjs") },
-      { name: "Celery", Icon: markIcon("celery") },
-      { name: "HTMX", Icon: markIcon("htmx") }
+      { name: "Express", Icon: markIcon("express") }
     ]
   },
   {
     category: { en: "Database", id: "Basis data" },
     items: [
       { name: "PostgreSQL", Icon: markIcon("postgresql") },
+      { name: "Prisma", Icon: PrismaMark },
       { name: "Supabase", Icon: markIcon("supabase") },
-      { name: "Redis", Icon: markIcon("redis") },
-      { name: "Upstash", Icon: UpstashMark }
+      { name: "SQLite", Icon: markIcon("sqlite") }
     ]
   },
   {
     category: { en: "Tools", id: "Tools" },
     items: [
-      { name: "Docker", Icon: markIcon("docker") },
       { name: "Git", Icon: markIcon("git") },
-      { name: "GitHub", Icon: markIcon("github") },
+      { name: "GitHub Actions", Icon: markIcon("github-actions") },
+      { name: "Docker", Icon: markIcon("docker") },
       { name: "Vercel", Icon: VercelMark },
       { name: "AWS", Icon: markIcon("aws") },
-      { name: "Postman", Icon: PostmanMark },
-      { name: "Google Cloud Console", Icon: markIcon("google-cloud") }
+      { name: "Google Cloud", Icon: markIcon("google-cloud") },
+      { name: "Postman", Icon: PostmanMark }
+    ]
+  },
+  {
+    category: { en: "At work", id: "Di kantor" },
+    items: [
+      { name: "Business Central", Icon: markIcon("business-central") },
+      { name: "Power Automate", Icon: PowerAutomateMark }
     ]
   }
 ];

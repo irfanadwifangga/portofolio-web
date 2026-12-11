@@ -1,4 +1,5 @@
 import { Nav } from "@/components/nav";
+import { BackToTop } from "@/components/back-to-top";
 import { SectionRail } from "@/components/section-rail";
 import { Hero } from "@/components/sections/hero";
 import { CurrentlyBuilding } from "@/components/sections/currently-building";
@@ -49,6 +50,7 @@ export function Home({ locale }: { locale: Locale }) {
         <Contact locale={locale} />
       </main>
       <Footer locale={locale} />
+      <BackToTop label={t.common.backToTop} />
     </>
   );
 }

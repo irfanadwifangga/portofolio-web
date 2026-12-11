@@ -44,7 +44,7 @@ export function NotFound({ locale }: { locale: Locale }) {
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <a
             href={home}
-            className="rounded-md border border-transparent bg-foreground px-5 py-2.5 font-mono text-sm font-medium text-background transition-[opacity,transform] duration-150 ease-out hover:opacity-85 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none">
+            className="rounded-md border border-transparent bg-foreground px-5 py-2.5 font-mono text-sm font-medium text-background transition-[background-color,transform] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--foreground)_82%,var(--background))] active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none">
             {t.notFound.home}
           </a>
           <a

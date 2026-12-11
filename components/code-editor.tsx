@@ -81,7 +81,7 @@ export function CodeEditor({ langIcons, tabsLabel }: CodeEditorProps) {
       <div
         role="tablist"
         aria-label={tabsLabel}
-        className="scrollbar-thin flex gap-0.5 overflow-x-auto border-b border-editor-border bg-editor-chrome px-2 pt-1">
+        className="flex gap-0.5 overflow-x-auto [scrollbar-width:none] border-b border-editor-border bg-editor-chrome px-2 pt-1">
         {codeSnippets.map((s) => {
           const isActive = s.id === active;
           return (
@@ -94,7 +94,7 @@ export function CodeEditor({ langIcons, tabsLabel }: CodeEditorProps) {
                 setActive(s.id);
                 setDecoded(false);
               }}
-              className={`relative flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-t-lg px-3 py-2.5 font-mono text-xs transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none ${
+              className={`relative flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-t-lg px-2.5 py-2.5 font-mono text-xs transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none ${
                 isActive ? "bg-editor-bg text-editor-tab-active" : "text-editor-tab hover:text-editor-tab-hover"
               }`}>
               <span

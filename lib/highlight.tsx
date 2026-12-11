@@ -2,6 +2,8 @@ import * as React from "react";
 import type { SnippetLang } from "./code-snippets";
 
 const KEYWORDS: Record<SnippetLang, string[]> = {
+  javascript: ["const", "let", "return", "this", "export", "default", "import", "from"],
+  csharp: ["public", "record", "class", "new", "var", "return", "using"],
   typescript: [
     "import",
     "export",
@@ -99,6 +101,8 @@ const KEYWORDS: Record<SnippetLang, string[]> = {
 };
 
 const TYPES: Record<SnippetLang, string[]> = {
+  javascript: [],
+  csharp: ["string", "int", "bool", "Profile"],
   typescript: [
     "string",
     "number",
@@ -154,7 +158,8 @@ interface Token {
 
 function buildPattern(lang: SnippetLang): RegExp {
   const kw = KEYWORDS[lang].sort((a, b) => b.length - a.length).join("|");
-  const ty = TYPES[lang].sort((a, b) => b.length - a.length).join("|");
+  // A language with no listed types gets a group that never matches.
+  const ty = TYPES[lang].sort((a, b) => b.length - a.length).join("|") || "(?!)";
   return new RegExp(
     [
       String.raw`(?<comment>//[^\n]*|#[^\n]*)`,

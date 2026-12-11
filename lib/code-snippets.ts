@@ -1,4 +1,4 @@
-export type SnippetLang = "typescript" | "java" | "python" | "go";
+export type SnippetLang = "typescript" | "javascript" | "python" | "go" | "java" | "csharp";
 
 export interface CodeSnippet {
   id: SnippetLang;
@@ -8,13 +8,25 @@ export interface CodeSnippet {
   code: string;
 }
 
+/** The one source for what every snippet says, so the languages cannot drift apart. */
+const ME = {
+  name: "Irfana Dwi Fangga",
+  location: "Jakarta Barat, ID",
+  role: "Functional Consultant",
+  company: "PT Megatama Inti Solusi",
+  focus: ["Payments", "Real-time", "Integrations"],
+  education: "D3 Manajemen Informatika, Polinela"
+};
+
+const q = (value: string) => `"${value}"`;
+const focus = ME.focus.map(q).join(", ");
+
 /**
  * The hero editor introduces the person, not a system — the same profile
- * modelled four times, once per language in the stack.
+ * modelled once per language in the stack.
  *
- * Hard constraint: the panel never scrolls, so every snippet must stay within
- * ~56 columns and 19 lines. Keep new lines inside that budget or the panel
- * starts clipping.
+ * Hard constraint: the panel never scrolls, so keep every snippet within ~56
+ * columns and about 20 lines, or the hero grows with the tallest one.
  */
 export const codeSnippets: CodeSnippet[] = [
   {
@@ -25,44 +37,37 @@ export const codeSnippets: CodeSnippet[] = [
   name: string;
   location: string;
   role: string;
+  company: string;
   focus: string[];
   education: string;
 }
 
 const me: Profile = {
-  name: "Irfana Dwi Fangga",
-  location: "Bandar Lampung, ID",
-  role: "Fullstack Developer",
-  focus: ["Payments", "Real-time", "Concurrency"],
-  education: "D3 Manajemen Informatika, Polinela",
-};
-
-const introduce = () =>
-  me.role + " from " + me.location;`,
+  name: ${q(ME.name)},
+  location: ${q(ME.location)},
+  role: ${q(ME.role)},
+  company: ${q(ME.company)},
+  focus: [${focus}],
+  education: ${q(ME.education)},
+};`
   },
   {
-    id: "java",
-    label: "Java",
-    filename: "Profile.java",
-    code: `import java.util.List;
+    id: "javascript",
+    label: "JavaScript",
+    filename: "profile.js",
+    code: `const me = {
+  name: ${q(ME.name)},
+  location: ${q(ME.location)},
+  role: ${q(ME.role)},
+  company: ${q(ME.company)},
+  focus: [${focus}],
+  education: ${q(ME.education)},
+  introduce() {
+    return this.role + " at " + this.company;
+  },
+};
 
-public record Profile(
-    String name,
-    String location,
-    String role,
-    List<String> focus
-) {
-    String introduce() {
-        return role + " from " + location;
-    }
-}
-
-var me = new Profile(
-    "Irfana Dwi Fangga",
-    "Bandar Lampung, ID",
-    "Fullstack Developer",
-    List.of("Spigot", "RCON", "Spring")
-);`,
+export default me;`
   },
   {
     id: "python",
@@ -75,19 +80,18 @@ class Profile:
     name: str
     location: str
     role: str
+    company: str
     focus: list[str]
     education: str
 
-    def introduce(self) -> str:
-        return self.role + " from " + self.location
-
 me = Profile(
-    name="Irfana Dwi Fangga",
-    location="Bandar Lampung, ID",
-    role="Fullstack Developer",
-    focus=["Django REST", "Celery", "Postgres"],
-    education="D3 Manajemen Informatika, Polinela",
-)`,
+    name=${q(ME.name)},
+    location=${q(ME.location)},
+    role=${q(ME.role)},
+    company=${q(ME.company)},
+    focus=[${focus}],
+    education=${q(ME.education)},
+)`
   },
   {
     id: "go",
@@ -96,21 +100,62 @@ me = Profile(
     code: `package main
 
 type Profile struct {
-    Name     string
-    Location string
-    Role     string
-    Focus    []string
-}
-
-func (p Profile) Introduce() string {
-    return p.Role + " from " + p.Location
+    Name, Location  string
+    Role, Company   string
+    Focus           []string
+    Education       string
 }
 
 var me = Profile{
-    Name:     "Irfana Dwi Fangga",
-    Location: "Bandar Lampung, ID",
-    Role:     "Fullstack Developer",
-    Focus:    []string{"Go", "Concurrency"},
-}`,
+    Name:      ${q(ME.name)},
+    Location:  ${q(ME.location)},
+    Role:      ${q(ME.role)},
+    Company:   ${q(ME.company)},
+    Focus: []string{
+        ${focus},
+    },
+    Education: ${q(ME.education)},
+}`
   },
+  {
+    id: "java",
+    label: "Java",
+    filename: "Profile.java",
+    code: `import java.util.List;
+
+public record Profile(
+    String name, String location,
+    String role, String company,
+    List<String> focus,
+    String education
+) {}
+
+var me = new Profile(
+    ${q(ME.name)},
+    ${q(ME.location)},
+    ${q(ME.role)},
+    ${q(ME.company)},
+    List.of(${focus}),
+    ${q(ME.education)}
+);`
+  },
+  {
+    id: "csharp",
+    label: "C#",
+    filename: "Profile.cs",
+    code: `var me = new Profile(
+    ${q(ME.name)},
+    ${q(ME.location)},
+    ${q(ME.role)},
+    ${q(ME.company)},
+    [${focus}],
+    ${q(ME.education)}
+);
+
+record Profile(
+    string Name, string Location,
+    string Role, string Company,
+    string[] Focus,
+    string Education);`
+  }
 ];

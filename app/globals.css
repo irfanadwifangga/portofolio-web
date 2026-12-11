@@ -39,9 +39,9 @@
 
   /* Scrollbar. The resting thumb is a non-text control and needs 3:1 against
      the page; the previous #363d4b measured 1.83:1. */
-  --scrollbar-thumb: #5f6775;
-  --scrollbar-thumb-hover: #8b919b;
-  --scrollbar-thumb-active: #9ca3af;
+  --scrollbar-thumb: #5b8def;
+  --scrollbar-thumb-hover: #7aa3f2;
+  --scrollbar-thumb-active: #9dbbf6;
 
   /* Text on an accent fill: white on #5b8def is only 3.23:1. */
   --on-accent: #08090b;
@@ -49,6 +49,8 @@
   --shadow: #000000;
   /* DecryptedText's scramble state. Decorative, not body text. */
   --encrypted: #454a53;
+  /* ShapeGrid lines behind the section headings. */
+  --grid-line: #1b1d23;
 }
 
 :root[data-theme="light"] {
@@ -82,13 +84,14 @@
   --syntax-type: #267f99;
   --syntax-punct: #57606a;
 
-  --scrollbar-thumb: #8b919b;
-  --scrollbar-thumb-hover: #5f6775;
-  --scrollbar-thumb-active: #4a5160;
+  --scrollbar-thumb: #2f64d6;
+  --scrollbar-thumb-hover: #2552b5;
+  --scrollbar-thumb-active: #1d4291;
 
   --on-accent: #ffffff;
   --shadow: #64748b;
   --encrypted: #c3c8d0;
+  --grid-line: #e6e8ec;
 }
 
 @theme inline {
@@ -123,6 +126,7 @@
   --color-encrypted: var(--encrypted);
   --font-sans: var(--font-geist-sans);
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: var(--font-serif-src), Georgia, serif;
 
   /* type scale — one ladder, no arbitrary px values in components */
   --text-2xs: 0.75rem; /* 12px — chips, badges */
@@ -153,6 +157,34 @@ html.lenis body {
 }
 .lenis.lenis-stopped {
   overflow: hidden;
+}
+
+/* Custom pointer. Text fields keep the native I-beam, disabled controls the
+   native default. Touch devices have no cursor, so nothing changes there. */
+/* A windowed arrowhead: white in the dark theme, dark in light, accent in both. Kept out of the
+   token blocks: these are images, not colour tokens. */
+html {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2L24 17.5 18 29 5.5 28.5z' fill='%23ffffff' stroke='%232f64d6' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M8.5 13.5L18 19 16.5 25.8 9 25z' fill='%2308090b'/%3E%3Cpath d='M10.5 17L15.8 20.8 10.8 23.5z' fill='%235b8def'/%3E%3C/svg%3E") 2 2, auto;
+  --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2L24 17.5 18 29 5.5 28.5z' fill='%23ffffff' stroke='%232f64d6' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M8.5 13.5L18 19 16.5 25.8 9 25z' fill='%235b8def'/%3E%3Cpath d='M10.5 17L15.8 20.8 10.8 23.5z' fill='%23ffffff'/%3E%3C/svg%3E") 2 2, pointer;
+  cursor: var(--cursor-arrow);
+}
+html[data-theme="light"] {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2L24 17.5 18 29 5.5 28.5z' fill='%2314171f' stroke='%235b8def' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M8.5 13.5L18 19 16.5 25.8 9 25z' fill='%23ffffff'/%3E%3Cpath d='M10.5 17L15.8 20.8 10.8 23.5z' fill='%235b8def'/%3E%3C/svg%3E") 2 2, auto;
+  --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2L24 17.5 18 29 5.5 28.5z' fill='%2314171f' stroke='%235b8def' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M8.5 13.5L18 19 16.5 25.8 9 25z' fill='%235b8def'/%3E%3Cpath d='M10.5 17L15.8 20.8 10.8 23.5z' fill='%2314171f'/%3E%3C/svg%3E") 2 2, pointer;
+}
+a[href],
+button:not(:disabled),
+[role="button"],
+[role="tab"],
+summary,
+select,
+label[for],
+.cursor-pointer {
+  cursor: var(--cursor-pointer);
+}
+input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"]),
+textarea {
+  cursor: text;
 }
 
 /* anchor targets must clear the 3.5rem fixed header */
@@ -267,6 +299,17 @@ html {
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
   background-color: var(--scrollbar-thumb-hover);
   background-clip: padding-box;
+}
+
+/* The back-to-top arrow nudges upward twice as the button arrives. */
+@keyframes nudge-up {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
 }
 
 @keyframes blink-caret {

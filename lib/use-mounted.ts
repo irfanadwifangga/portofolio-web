@@ -50,3 +50,53 @@ export function useMediaQuery(query: string): boolean {
     () => false,
   );
 }
+
+/**
+ * Whether the element is currently within `margin` px of the viewport.
+ *
+ * Measured from getBoundingClientRect on scroll rather than with an
+ * IntersectionObserver, on purpose. The observer's first callback lands before
+ * layout has settled — while the document is still short every band reports as
+ * intersecting, every canvas mounts, and because IO only re-fires on a
+ * *change* the mistake is never corrected until something scrolls. Reading the
+ * rect is deterministic and self-correcting.
+ *
+ * Used to defer mounting decorative canvases: a full-width 414px grid is
+ * ~2.5 MB, and the section bands are never on screen together.
+ */
+export function useNearViewport<T extends Element>(
+  ref: React.RefObject<T | null>,
+  margin = 300,
+): boolean {
+  const [near, setNear] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const r = el.getBoundingClientRect();
+      setNear(r.bottom > -margin && r.top < window.innerHeight + margin);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+
+    check();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    // re-measure once the page has finished settling (fonts, images)
+    const settle = setTimeout(check, 500);
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      clearTimeout(settle);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [ref, margin]);
+
+  return near;
+}
