@@ -100,15 +100,23 @@ export function SideProject({ locale }: { locale: Locale }) {
                 ))}
               </div>
 
-              <a
-                href={p.repo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group mt-6 inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-4 font-mono text-sm text-foreground transition-colors duration-150 ease-out hover:border-accent focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none">
-                {t.viewSource}
-                <ExternalArrow />
-                <span className="sr-only">{dictionary.common.newTab}</span>
-              </a>
+              <div className="mt-6 flex flex-wrap gap-3">
+                {[
+                  { href: p.website, label: t.visitWebsite },
+                  { href: p.repo, label: t.viewSource }
+                ].map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-4 font-mono text-sm text-foreground transition-colors duration-150 ease-out hover:border-accent focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:outline-none">
+                    {link.label}
+                    <ExternalArrow />
+                    <span className="sr-only">{dictionary.common.newTab}</span>
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         </Reveal>

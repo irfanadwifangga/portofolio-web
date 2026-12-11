@@ -76,6 +76,7 @@ export const en = {
     title: "Side project",
     description: "Built on my own time, held to the same standard as client work.",
     imageAlt: "{name} desktop app, showing the conversion screen and its job queue",
+    visitWebsite: "Visit website",
     viewSource: "View source on GitHub"
   },
   stack: {

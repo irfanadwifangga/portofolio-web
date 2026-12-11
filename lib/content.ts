@@ -286,6 +286,7 @@ export interface SideProject {
   /** Screenshot in public/project. Optional: the section lays out without it. */
   image: string;
   repo: string;
+  website: string;
   period: Period;
   tagline: Localized<string>;
   summary: Localized<string>;
@@ -293,7 +294,7 @@ export interface SideProject {
   /**
    * Counted from the repository, not estimated. Re-count when the project
    * moves on, or these quietly become claims that are no longer true.
-   * Last counted 2026-09-25.
+   * Last counted 2026-12-11.
    */
   facts: SideProjectFact[];
   stack: string[];
@@ -302,13 +303,14 @@ export interface SideProject {
 
 export const sideProject: SideProject = {
   name: "YouTube to MP3 & MP4",
-  image: "/project/yt-to-mp3.png",
+  image: "/project/yt-to-mp3-app.png",
   repo: "https://github.com/irfanadwifangga/yt-to-mp3",
-  period: { start: "2026-09", end: "2026-09" },
+  website: "https://yt-to-mp3-app.vercel.app",
+  period: { start: "2026-09", end: "2026-11" },
   tagline: { en: "Local desktop app · Go + React · audio & video", id: "Aplikasi desktop lokal · Go + React · audio & video" },
   summary: {
-    en: "Paste a YouTube link and get an MP3, M4A, Opus, FLAC, WAV — or an MP4, MKV, WebM video up to 4K — with title, artist, cover art and album tags already filled in, entirely on your own machine. A Go backend keeps a persistent job queue in SQLite, drives yt-dlp and FFmpeg as child processes, and streams live progress to a bilingual React UI over Server-Sent Events. One-click tool installation with SHA-256 verification, a settings dialog with a native OS folder picker, idle auto-shutdown, crash recovery, and a Windows installer — all from a single pure-Go binary.",
-    id: "Tempel link YouTube dan dapatkan MP3, M4A, Opus, FLAC, WAV — atau video MP4, MKV, WebM hingga 4K — dengan judul, artis, cover art, dan tag album yang sudah terisi, sepenuhnya di komputer sendiri. Backend Go menyimpan antrean job yang persisten di SQLite, menjalankan yt-dlp dan FFmpeg sebagai child process, dan mengalirkan progres secara langsung ke UI React dwibahasa lewat Server-Sent Events. Instalasi tool sekali klik dengan verifikasi SHA-256, dialog pengaturan dengan folder picker native OS, auto-shutdown saat idle, pemulihan crash, dan installer Windows — semua dari satu binary Go murni."
+    en: "Paste a YouTube link and get an MP3, M4A, Opus, FLAC, WAV — or an MP4, MKV, WebM video up to 4K — with title, artist, cover art and album tags already filled in, entirely on your own machine. Preview and trim a clip before converting, queue a whole playlist at once, and search the full history. A Go backend keeps a persistent job queue in SQLite, drives yt-dlp and FFmpeg as child processes, and streams live progress to a bilingual React UI over Server-Sent Events. One-click tool installation with SHA-256 verification, a settings dialog with a native OS folder picker, idle auto-shutdown, crash recovery, and a Windows installer — all from a single pure-Go binary.",
+    id: "Tempel link YouTube dan dapatkan MP3, M4A, Opus, FLAC, WAV — atau video MP4, MKV, WebM hingga 4K — dengan judul, artis, cover art, dan tag album yang sudah terisi, sepenuhnya di komputer sendiri. Klip bisa dipratinjau dan dipotong sebelum dikonversi, satu playlist bisa diantrekan sekaligus, dan seluruh riwayat bisa dicari. Backend Go menyimpan antrean job yang persisten di SQLite, menjalankan yt-dlp dan FFmpeg sebagai child process, dan mengalirkan progres secara langsung ke UI React dwibahasa lewat Server-Sent Events. Instalasi tool sekali klik dengan verifikasi SHA-256, dialog pengaturan dengan folder picker native OS, auto-shutdown saat idle, pemulihan crash, dan installer Windows — semua dari satu binary Go murni."
   },
   highlights: {
     en: [
@@ -323,7 +325,7 @@ export const sideProject: SideProject = {
     ]
   },
   facts: [
-    { value: "280+", label: { en: "Go test functions", id: "fungsi tes Go" } },
+    { value: "270+", label: { en: "Go test functions", id: "fungsi tes Go" } },
     { value: "3", label: { en: "OSes tested in CI", id: "OS yang dites di CI" } },
     { value: "5", label: { en: "cross-compiled targets", id: "target cross-compile" } },
     { value: "0", label: { en: "cgo dependencies", id: "dependensi cgo" } }

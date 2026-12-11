@@ -71,6 +71,7 @@ export const id: Dictionary = {
     title: "Proyek pribadi",
     description: "Dibangun di waktu luang, dengan standar yang sama seperti pekerjaan klien.",
     imageAlt: "Aplikasi desktop {name}, menampilkan layar konversi dan antrean job-nya",
+    visitWebsite: "Kunjungi situs web",
     viewSource: "Lihat kode sumber di GitHub"
   },
   stack: {

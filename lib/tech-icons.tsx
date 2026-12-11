@@ -126,7 +126,9 @@ export const TECH_IMAGES: Record<string, string> = {
   // 1.4 MB) with its green backplate removed. Renamed from rcon.png to bust
   // the image-optimizer cache, which kept serving the pre-edit green version.
   RCON: "/rcon-mark.png",
-  Duitku: "/duitku.svg"
+  Duitku: "/duitku.svg",
+  // The mark alone, cropped from the Inno Setup logo.
+  "Inno Setup": "/inno-setup.png"
 };
 
 /**

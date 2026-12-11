@@ -101,7 +101,7 @@ real bugs.
 | Title, tagline, description and all UI copy, in both languages | `lib/i18n/dictionaries/en.ts`, `lib/i18n/dictionaries/id.ts` |
 | Project cards & case studies (`{ en, id }` on every text field) | `lib/content.ts` |
 | Side project, its figures & case studies | `lib/content.ts` (`sideProject`) |
-| Side project screenshot (optional) | `public/project/yt-to-mp3.png` |
+| Side project screenshot (optional) | `public/project/yt-to-mp3-app.png` |
 | Tech stack groups | `lib/tech-stack.tsx` |
 | Per-project tech marks | `lib/tech-icons.tsx` |
 | Hero code-editor snippets | `lib/code-snippets.ts` |
