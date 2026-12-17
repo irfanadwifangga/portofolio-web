@@ -64,7 +64,7 @@ export function SideProject({ locale }: { locale: Locale }) {
             }>
             {hasImage ? (
               <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface shadow-2xl shadow-shadow/40">
-                <div className="relative aspect-[1920/1032]">
+                <div className="relative aspect-[1919/1058]">
                   <Image
                     src={p.image}
                     alt={fill(t.imageAlt, { name: p.name })}
@@ -78,7 +78,10 @@ export function SideProject({ locale }: { locale: Locale }) {
 
             <div className="min-w-0">
               <div className="flex items-baseline justify-between gap-4">
-                <h3 className="font-mono text-base font-medium">{p.name}</h3>
+                <h3 className="flex items-center gap-2.5 font-mono text-base font-medium">
+                  <Image src={p.logo} alt="" width={28} height={28} className="rounded-md" />
+                  {p.name}
+                </h3>
                 <span className="font-mono text-xs text-muted-2">{formatPeriod(p.period, locale)}</span>
               </div>
               <p className="mt-2 text-sm text-accent">{p.tagline[locale]}</p>

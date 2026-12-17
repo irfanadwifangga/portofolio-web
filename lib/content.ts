@@ -306,6 +306,8 @@ export interface SideProject {
   name: string;
   /** Screenshot in public/project. Optional: the section lays out without it. */
   image: string;
+  /** The app's own icon, shown beside the name. */
+  logo: string;
   repo: string;
   website: string;
   period: Period;
@@ -315,7 +317,7 @@ export interface SideProject {
   /**
    * Counted from the repository, not estimated. Re-count when the project
    * moves on, or these quietly become claims that are no longer true.
-   * Last counted 2026-12-11.
+   * Last counted 2026-12-18.
    */
   facts: SideProjectFact[];
   stack: string[];
@@ -323,11 +325,12 @@ export interface SideProject {
 }
 
 export const sideProject: SideProject = {
-  name: "YouTube to MP3 & MP4",
-  image: "/project/yt-to-mp3-app.png",
-  repo: "https://github.com/irfanadwifangga/yt-to-mp3",
-  website: "https://yt-to-mp3-app.vercel.app",
-  period: { start: "2026-09", end: "2026-11" },
+  name: "Kaseto",
+  image: "/project/kaseto-app.webp",
+  logo: "/project/kaseto-icon.png",
+  repo: "https://github.com/irfanadwifangga/kaseto",
+  website: "https://kaseto.vercel.app",
+  period: { start: "2026-09", end: "present" },
   tagline: { en: "Local desktop app · Go + React · audio & video", id: "Aplikasi desktop lokal · Go + React · audio & video" },
   summary: {
     en: "Paste a YouTube link and get an MP3, M4A, Opus, FLAC, WAV — or an MP4, MKV, WebM video up to 4K — with title, artist, cover art and album tags already filled in, entirely on your own machine. Preview and trim a clip before converting, queue a whole playlist at once, and search the full history. A Go backend keeps a persistent job queue in SQLite, drives yt-dlp and FFmpeg as child processes, and streams live progress to a bilingual React UI over Server-Sent Events. One-click tool installation with SHA-256 verification, a settings dialog with a native OS folder picker, idle auto-shutdown, crash recovery, and a Windows installer — all from a single pure-Go binary.",
@@ -346,7 +349,7 @@ export const sideProject: SideProject = {
     ]
   },
   facts: [
-    { value: "270+", label: { en: "Go test functions", id: "fungsi tes Go" } },
+    { value: "290+", label: { en: "Go test functions", id: "fungsi tes Go" } },
     { value: "3", label: { en: "OSes tested in CI", id: "OS yang dites di CI" } },
     { value: "5", label: { en: "cross-compiled targets", id: "target cross-compile" } },
     { value: "0", label: { en: "cgo dependencies", id: "dependensi cgo" } }
@@ -355,7 +358,7 @@ export const sideProject: SideProject = {
   dives: [
     {
       title: { en: "Cancel that kills the whole process tree", id: "Cancel yang mematikan seluruh pohon proses" },
-      project: "YouTube to MP3 & MP4",
+      project: "Kaseto",
       problem: {
         en: "yt-dlp spawns FFmpeg, and on Windows killing a process does not kill its children. A naive cancel leaves an orphaned FFmpeg still writing, and a temp file the OS refuses to delete because something still holds it open.",
         id: "yt-dlp menjalankan FFmpeg, dan di Windows mematikan sebuah proses tidak ikut mematikan proses anaknya. Cancel yang naif meninggalkan FFmpeg yatim yang masih menulis, dan file sementara yang tidak bisa dihapus OS karena masih dipakai."
@@ -376,7 +379,7 @@ export const sideProject: SideProject = {
     },
     {
       title: { en: "Live progress that survives a reconnect", id: "Progres langsung yang tetap utuh saat tersambung ulang" },
-      project: "YouTube to MP3 & MP4",
+      project: "Kaseto",
       problem: {
         en: "The UI follows each job over Server-Sent Events. Reading stored history and then subscribing leaves a gap: any event fired between the two steps is lost for good, and a reconnecting tab can miss the one state change that mattered.",
         id: "UI mengikuti setiap job lewat Server-Sent Events. Membaca riwayat tersimpan lalu berlangganan meninggalkan celah: event yang terjadi di antara dua langkah itu hilang selamanya, dan tab yang tersambung ulang bisa melewatkan satu perubahan status yang paling penting."
@@ -397,7 +400,7 @@ export const sideProject: SideProject = {
     },
     {
       title: { en: "Retries that know when to give up", id: "Retry yang tahu kapan harus berhenti" },
-      project: "YouTube to MP3 & MP4",
+      project: "Kaseto",
       problem: {
         en: "A download can fail because the network blinked, because the source rate-limited the machine, or because the video is private. Retrying all three the same way either gives up too early or hammers a source that has already said no.",
         id: "Unduhan bisa gagal karena jaringan sempat putus, karena sumbernya membatasi laju permintaan, atau karena videonya privat. Mengulang ketiganya dengan cara yang sama berarti menyerah terlalu cepat, atau terus membombardir sumber yang sudah menolak."
