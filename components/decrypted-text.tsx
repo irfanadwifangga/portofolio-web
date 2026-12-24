@@ -37,6 +37,9 @@
 //      settles (PageSpeed measured a 2,560 ms render delay on the hero lead).
 //      A long text also reveals several characters per step so that no reveal
 //      runs longer than MAX_REVEAL_MS.
+//   9. Settled text is in the markup once. The sr-only copy used to stay beside
+//      it for good, so the page name read twice to a crawler, to the browser's
+//      find box and in copied text. It is now there only during the scramble.
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -171,35 +174,34 @@ export default function DecryptedText({
       ref={containerRef}
       className={`inline-block whitespace-pre-wrap ${parentClassName}`}
       {...props}>
-      <span className="sr-only">{text}</span>
-
       {scrambling ? (
-        <span aria-hidden="true">
-          {text.split("").map((char, index) => (
-            // Deviation 5: the real character holds the layout; the scrambled
-            // one is painted over it and cannot move anything.
-            <span key={index} className="relative">
-              <span
-                ref={(el) => {
-                  holderRefs.current[index] = el;
-                }}
-                className="invisible">
-                {char}
+        <>
+          <span className="sr-only">{text}</span>
+          <span aria-hidden="true">
+            {text.split("").map((char, index) => (
+              // Deviation 5: the real character holds the layout; the scrambled
+              // one is painted over it and cannot move anything.
+              <span key={index} className="relative">
+                <span
+                  ref={(el) => {
+                    holderRefs.current[index] = el;
+                  }}
+                  className="invisible">
+                  {char}
+                </span>
+                <span
+                  ref={(el) => {
+                    glyphRefs.current[index] = el;
+                  }}
+                  className={`absolute top-0 left-0 ${encryptedClassName}`}>
+                  {char}
+                </span>
               </span>
-              <span
-                ref={(el) => {
-                  glyphRefs.current[index] = el;
-                }}
-                className={`absolute top-0 left-0 ${encryptedClassName}`}>
-                {char}
-              </span>
-            </span>
-          ))}
-        </span>
+            ))}
+          </span>
+        </>
       ) : (
-        <span aria-hidden="true" className={className}>
-          {text}
-        </span>
+        <span className={className}>{text}</span>
       )}
     </span>
   );

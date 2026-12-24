@@ -7,9 +7,11 @@ import type { Locale } from "./locales";
  *
  * "bot" covers Googlebot, bingbot, LinkedInBot, Twitterbot, Slackbot,
  * TelegramBot and Discordbot. It can also match an odd phone model name; that
- * visitor simply gets English plus the toggle.
+ * visitor simply gets English plus the toggle. Claude-User and Perplexity-User,
+ * which fetch a page when someone asks about it, do not say "bot" and are
+ * listed by name.
  */
-const BOT_PATTERN = /bot|crawler|spider|facebookexternalhit|whatsapp/i;
+const BOT_PATTERN = /bot|crawler|spider|facebookexternalhit|whatsapp|claude-user|perplexity-user/i;
 
 export interface LocaleSignals {
   /** Value of the `lang` cookie written by the language toggle. */

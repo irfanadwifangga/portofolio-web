@@ -6,7 +6,7 @@ import { validateContact, type ContactPayload } from "@/lib/contact-validation";
 import { escapeHtml } from "@/lib/escape-html";
 import { getDictionary } from "@/lib/i18n";
 import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/locales";
-import { SITE_URL } from "@/lib/site";
+import { SITE_HOST } from "@/lib/site";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -23,9 +23,7 @@ interface SendEmailResult {
 
 const RECAPTCHA_VERIFY_URL = "https://www.google.com/recaptcha/api/siteverify";
 const RECAPTCHA_SCORE_THRESHOLD = 0.5;
-const ALLOWED_HOSTS = new Set(
-  [new URL(SITE_URL).host, `www.${new URL(SITE_URL).host}`]
-);
+const ALLOWED_HOSTS = new Set([SITE_HOST, `www.${SITE_HOST}`]);
 
 interface RecaptchaResponse {
   success: boolean;

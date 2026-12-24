@@ -20,6 +20,8 @@
 //     panel covers the right of the header and the Menu toggle travels across.
 //  8. `labels` prop for every built-in string (toggle text, aria labels, the
 //     socials heading), so the menu can render in another language.
+//  9. The socials heading is a <p>. As an <h3> it was the first heading in the
+//     document, ahead of the page's own <h1>.
 "use client";
 
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
@@ -619,7 +621,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
               <div
                 className="sm-socials mt-auto flex flex-col gap-3 pt-8"
                 aria-label={labels.socialsAria}>
-                <h3 className="sm-socials-title m-0 text-base font-medium">{labels.socialsTitle}</h3>
+                <p className="sm-socials-title m-0 text-base font-medium">{labels.socialsTitle}</p>
                 <ul
                   className="sm-socials-list m-0 flex list-none flex-row flex-wrap items-center gap-4 p-0"
                   role="list">

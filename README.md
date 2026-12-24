@@ -109,7 +109,11 @@ real bugs.
 
 `lib/site.ts` is the single source for anything that names the site. Metadata,
 canonical URL, sitemap, robots and the Open Graph image all read from it — the
-domain is deliberately not written out anywhere else.
+domain is deliberately not written out anywhere else. `SITE_URL` is the `www`
+host because the bare domain redirects to it.
+
+The structured data (JSON-LD) has nothing to edit: `components/structured-data.tsx`
+builds it from the files above.
 
 ## Languages
 

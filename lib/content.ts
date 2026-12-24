@@ -213,6 +213,8 @@ export const deepDives: DeepDive[] = [
 ];
 
 export interface ExperienceEntry {
+  /** Tells the structured data which entry is an employer and which a school. */
+  kind: "job" | "freelance" | "education";
   /** Organisation name, the same in both languages. */
   org: string;
   role: Localized<string>;
@@ -223,6 +225,7 @@ export interface ExperienceEntry {
 
 export const experience: ExperienceEntry[] = [
   {
+    kind: "job",
     org: "PT Megatama Inti Solusi",
     role: { en: "Functional Consultant", id: "Functional Consultant" },
     period: { start: "2026-11", end: "present" },
@@ -232,6 +235,7 @@ export const experience: ExperienceEntry[] = [
     }
   },
   {
+    kind: "freelance",
     org: "GM Workspace",
     role: { en: "Freelance Fullstack Developer", id: "Fullstack Developer Freelance" },
     period: { start: "2026-07", end: "present" },
@@ -248,6 +252,7 @@ export const experience: ExperienceEntry[] = [
     }
   },
   {
+    kind: "job",
     org: "RSTPOS — PT. Rizq Sanjaya Teknologi",
     role: { en: "Backend Developer Intern", id: "Backend Developer (Magang)" },
     period: { start: "2026-02", end: "2026-06" },
@@ -264,6 +269,7 @@ export const experience: ExperienceEntry[] = [
     }
   },
   {
+    kind: "freelance",
     org: "Seria",
     role: { en: "Freelance Fullstack Developer", id: "Fullstack Developer Freelance" },
     period: { start: "2026-01", end: "present" },
@@ -280,6 +286,7 @@ export const experience: ExperienceEntry[] = [
     }
   },
   {
+    kind: "education",
     org: "Politeknik Negeri Lampung",
     role: { en: "D3 Informatics Management", id: "D3 Manajemen Informatika" },
     period: { start: "2023-08", end: "2026-09" },

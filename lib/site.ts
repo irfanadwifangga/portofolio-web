@@ -8,11 +8,16 @@
  * Translated text (title, description, tagline) lives in the dictionaries under
  * `meta`; only values that read the same in every language stay here.
  */
-export const SITE_URL = "https://irfana.tech";
+
+/**
+ * The address that serves the site. The bare domain redirects here, and a
+ * canonical, hreflang or sitemap URL must not point at a redirect.
+ */
+export const SITE_URL = "https://www.irfana.tech";
 
 export const SITE_NAME = "Irfana Dwi Fangga";
 
 /** Bare host, for display. Derived so it can never disagree with SITE_URL. */
-export const SITE_HOST = new URL(SITE_URL).host;
+export const SITE_HOST = new URL(SITE_URL).host.replace(/^www\./, "");
 
 export const SITE_LOCATION = "Jakarta Barat, Indonesia";

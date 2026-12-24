@@ -5,7 +5,8 @@ import { getDictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/locales";
 import { markIcon } from "@/lib/tech-icons";
 
-const PROFILES = [
+/** Also the `sameAs` links in components/structured-data.tsx. */
+export const PROFILES = [
   {
     label: "LinkedIn",
     href: "https://www.linkedin.com/in/irfanadwifangga",
