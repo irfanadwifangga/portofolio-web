@@ -1,19 +1,22 @@
-// Fails if English copy leaks onto the prerendered Indonesian page.
+// Fails if English copy leaks onto a prerendered Indonesian page.
 //
 // It takes every English dictionary value and every English side of an
-// { en, id } pair in lib/content.ts whose Indonesian differs, then looks for it
-// in the visible text of .next/server/app/id.html. A leak means a component
-// still renders a hard-coded English string or forgot to pick the locale.
+// { en, id } pair in the content whose Indonesian differs, then looks for it in
+// the visible text of the home page and every case study. A leak means a
+// component still renders a hard-coded English string or forgot to pick the
+// locale.
 //
 // Usage: bun run build && bun run check:i18n
 import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { deepDives, experience, projects, sideProject } from "../lib/content.ts";
+import { caseStudies, experience, projects } from "../lib/content.ts";
 import { en } from "../lib/i18n/dictionaries/en.ts";
 import { id } from "../lib/i18n/dictionaries/id.ts";
+import { workPath } from "../lib/i18n/locales.ts";
+import { techGroups } from "../lib/tech-stack.ts";
 import { htmlText } from "./lib/html-text.mjs";
 
-const PAGE = ".next/server/app/id.html";
+const PATHS = ["/id", ...caseStudies.map(({ slug }) => workPath("id", slug))];
 
 // Shorter strings ("Menu", "Email", "EN") are too likely to appear inside
 // legitimate Indonesian text or tech names to count as evidence of a leak.
@@ -47,19 +50,27 @@ export function findLeaks(text, strings) {
 }
 
 function main() {
-  if (!existsSync(PAGE)) {
-    console.error(`check:i18n: ${PAGE} not found — run bun run build first`);
+  const english = [
+    ...englishOnly(en, id),
+    ...localizedPairs([projects, caseStudies, experience, techGroups])
+  ];
+  let leaked = 0;
+  for (const path of PATHS) {
+    const file = `.next/server/app${path}.html`;
+    if (!existsSync(file)) {
+      console.error(`check:i18n: ${file} not found — run bun run build first`);
+      process.exit(1);
+    }
+    for (const leak of findLeaks(htmlText(readFileSync(file, "utf8")), english)) {
+      console.log(`FAIL  ${path} says "${leak}"`);
+      leaked++;
+    }
+  }
+  if (leaked) {
+    console.log(`\ncheck:i18n: ${leaked} English string(s) on Indonesian pages`);
     process.exit(1);
   }
-  const text = htmlText(readFileSync(PAGE, "utf8"));
-  const english = [...englishOnly(en, id), ...localizedPairs([projects, deepDives, experience, sideProject])];
-  const leaks = findLeaks(text, english);
-  if (leaks.length) {
-    console.log(`check:i18n: ${leaks.length} English string(s) on the Indonesian page:`);
-    for (const leak of leaks) console.log(`  "${leak}"`);
-    process.exit(1);
-  }
-  console.log(`check:i18n: no English copy on /id (${english.length} strings checked)`);
+  console.log(`check:i18n: no English copy on ${PATHS.length} Indonesian pages (${english.length} strings checked)`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

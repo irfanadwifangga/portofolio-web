@@ -2,133 +2,303 @@ import type { Period } from "@/lib/i18n/format";
 import type { Localized } from "@/lib/i18n/locales";
 
 /*
- * Long-form content in both languages.
+ * Everything the site says about the work, in both languages.
  *
- * Every human-readable field is `{ en, id }`; names, URLs, images and stack
- * labels are written once, so the two languages cannot drift apart on facts.
- * Components resolve a locale with lib/i18n/resolve.ts or by indexing
- * directly, e.g. `entry.role[locale]`.
+ * Every human-readable field is `{ en, id }`; ids, URLs, pictures and tech
+ * names are written once, so the two languages cannot drift apart on facts.
+ * Interface text (buttons, labels, messages) lives in lib/i18n/dictionaries.
  *
- * Only type imports: scripts/check-locale-leaks.mjs loads this file into Node.
+ * Only type imports: the tests and scripts/check-locale-leaks.mjs load this
+ * file into Node.
  */
 
+/** Names a product's anchor on the home page and its colour in app/globals.css. */
+export type ProjectId = "seria" | "seria-store" | "gm-workspace" | "rstpos" | "kaseto";
+
+/** A WebP file in public/. The page reserves its space before it arrives. */
+export interface Picture {
+  src: string;
+  width: number;
+  height: number;
+}
+
 export interface Project {
-  name: string;
-  /** Screenshot in public/project — shown in the CardSwap stack. */
-  image: string;
+  id: ProjectId;
+  name: Localized<string>;
+  /** What it is, on the product's panel. */
+  summary: Localized<string>;
+  /** The same in one or two sentences, at the end of its case studies. */
+  about?: Localized<string>;
   role: Localized<string>;
   period: Period;
-  org: Localized<string>;
-  summary: Localized<string>;
-  /** Why there is little or nothing to click: what is private, what is public. */
-  access?: Localized<string>;
-  links?: { label: Localized<string>; href: string }[];
+  /** What a visitor should know about the picture, or why there is no link. */
+  notes?: Localized<string>[];
+  /** The panel shows the first one, a case study shows all of them. */
+  links: { label: Localized<string>; href: string }[];
+  picture: { alt: Localized<string>; wide: Picture; phone?: Picture };
+}
+
+const SAMPLE_DATA: Localized<string> = {
+  en: "The dashboard picture uses sample data",
+  id: "Gambar dashboard memakai data contoh"
+};
+
+const FREELANCE: Localized<string> = {
+  en: "Fullstack developer, freelance",
+  id: "Fullstack developer, freelance"
+};
+
+/** In the order the owner chose for the home page. */
+export const projects: Project[] = [
+  {
+    id: "seria",
+    name: { en: "Seria", id: "Seria" },
+    summary: {
+      en: "The website of the Seria Minecraft server. It shows who is online, how to join from a PC or a phone, and the monthly vote board.",
+      id: "Situs server Minecraft Seria. Menampilkan pemain yang sedang online, cara masuk dari PC dan HP, dan papan vote bulanan."
+    },
+    about: {
+      en: "The website of an Indonesian Minecraft server, for players on PC and on phones. Its source code is private, but anyone can open the site.",
+      id: "Situs server Minecraft Indonesia, untuk pemain PC dan HP. Kode sumbernya private, situsnya bisa dibuka siapa saja."
+    },
+    role: FREELANCE,
+    period: { start: "2026-01", end: "present" },
+    links: [
+      { label: { en: "Open seria.id", id: "Buka seria.id" }, href: "https://www.seria.id" },
+      { label: { en: "Open the vote page", id: "Buka halaman vote" }, href: "https://www.seria.id/vote" }
+    ],
+    picture: {
+      alt: {
+        en: "The Seria home page: the server address and the number of players online",
+        id: "Halaman depan situs Seria: alamat server dan jumlah pemain online"
+      },
+      wide: { src: "/project/seria.webp", width: 2480, height: 1860 },
+      phone: { src: "/project/seria-phone.webp", width: 1170, height: 2532 }
+    }
+  },
+  {
+    id: "seria-store",
+    name: { en: "Seria Store", id: "Toko Seria" },
+    summary: {
+      en: "The top-up store of the Seria Minecraft server. Players pay through Duitku, and their items arrive in the game automatically.",
+      id: "Toko top up untuk server Minecraft Seria. Pemain membayar lewat Duitku, lalu itemnya masuk otomatis ke akun mereka."
+    },
+    about: {
+      en: "The top-up store of the Seria Minecraft server. Its source code is private, but anyone can open the store.",
+      id: "Toko top up untuk server Minecraft Seria. Kode sumbernya private, tokonya bisa dibuka siapa saja."
+    },
+    role: FREELANCE,
+    period: { start: "2026-01", end: "present" },
+    links: [
+      { label: { en: "Open store.seria.id", id: "Buka store.seria.id" }, href: "https://www.store.seria.id" }
+    ],
+    picture: {
+      alt: {
+        en: "The Seria Store home page: a field for a Minecraft username and a button to check it",
+        id: "Halaman depan Toko Seria: kolom username Minecraft dan tombol cek username"
+      },
+      wide: { src: "/project/seria-store.webp", width: 2480, height: 1860 },
+      phone: { src: "/project/seria-store-phone.webp", width: 1170, height: 2532 }
+    }
+  },
+  {
+    id: "gm-workspace",
+    name: { en: "GM Workspace", id: "GM Workspace" },
+    summary: {
+      en: "The internal platform of a YouTube production team: automatic payroll, and bonuses in tiers based on view counts.",
+      id: "Platform internal tim produksi YouTube: penggajian otomatis dan bonus bertingkat dari jumlah view."
+    },
+    about: {
+      en: "The internal platform of a YouTube production team. It is a private client project, so there is no link to open.",
+      id: "Platform internal tim produksi YouTube. Ini proyek private milik klien, jadi tidak ada tautan untuk dibuka."
+    },
+    role: FREELANCE,
+    period: { start: "2026-07", end: "present" },
+    notes: [{ en: "Private client project", id: "Proyek private milik klien" }, SAMPLE_DATA],
+    links: [],
+    picture: {
+      alt: {
+        en: "The GM Workspace dashboard with sample data: pay, bonuses and attendance of the team",
+        id: "Dashboard GM Workspace dengan data contoh: ringkasan gaji, bonus, dan kehadiran tim"
+      },
+      wide: { src: "/project/gm-workspace.webp", width: 1036, height: 777 }
+    }
+  },
+  {
+    id: "rstpos",
+    name: { en: "RSTPOS", id: "RSTPOS" },
+    summary: {
+      en: "A multi-branch point of sale for retail and food service. I built its REST API and internal dashboard.",
+      id: "Point of Sale multi-cabang untuk retail dan F&B. Saya membangun REST API dan dashboard internalnya."
+    },
+    about: {
+      en: "A multi-branch point of sale for retail and food service, built during my internship at PT Rizq Sanjaya Teknologi.",
+      id: "Point of Sale multi-cabang untuk retail dan F&B, dibangun saat magang di PT Rizq Sanjaya Teknologi."
+    },
+    role: { en: "Backend developer, intern", id: "Backend developer, magang" },
+    period: { start: "2026-02", end: "2026-06" },
+    notes: [SAMPLE_DATA],
+    links: [],
+    picture: {
+      alt: {
+        en: "The RSTPOS dashboard, rebuilt with sample data: revenue, low stock and revenue per branch",
+        id: "Tampilan ulang dashboard RSTPOS dengan data contoh: pendapatan, stok rendah, dan pendapatan per cabang"
+      },
+      wide: { src: "/project/rstpos.webp", width: 2480, height: 2130 }
+    }
+  },
+  {
+    id: "kaseto",
+    name: { en: "Kaseto", id: "Kaseto" },
+    summary: {
+      en: "A desktop app that downloads and converts audio and video. Go backend, React interface, open source.",
+      id: "Aplikasi desktop untuk mengunduh dan mengonversi audio dan video. Backend Go, antarmuka React, kode terbuka."
+    },
+    // Counted from the repository on 2026-12-18, not estimated. Count again
+    // when the project moves on, or these stop being true.
+    about: {
+      en: "An open-source desktop app with a Go backend and a React interface. Its repository holds 290+ Go test functions, runs them on 3 operating systems, and builds for 5 targets without cgo.",
+      id: "Aplikasi desktop open source dengan backend Go dan antarmuka React. Repositorinya berisi 290+ fungsi tes Go, dites di 3 sistem operasi, dan dibangun untuk 5 target tanpa cgo."
+    },
+    role: { en: "Personal project", id: "Proyek pribadi" },
+    period: { start: "2026-09", end: "present" },
+    links: [
+      {
+        label: { en: "View the code on GitHub", id: "Lihat kode di GitHub" },
+        href: "https://github.com/irfanadwifangga/kaseto"
+      },
+      { label: { en: "Open the website", id: "Buka situsnya" }, href: "https://kaseto.vercel.app" }
+    ],
+    picture: {
+      alt: {
+        en: "The Kaseto app: the download queue and its history",
+        id: "Aplikasi Kaseto: antrean dan riwayat unduhan"
+      },
+      wide: { src: "/project/kaseto-app.webp", width: 1919, height: 1058 }
+    }
+  }
+];
+
+export interface CaseStudy {
+  /** Its address in both languages: /work/<slug> and /id/work/<slug>. */
+  slug: string;
+  project: ProjectId;
+  title: Localized<string>;
+  /** Names the product and my part in it, under the title. */
+  lead: Localized<string>;
+  /** For search results and link previews, 70 to 160 characters. */
+  description: Localized<string>;
+  problem: Localized<string>;
+  steps: { title: Localized<string>; text: Localized<string> }[];
+  /** What changed because of it. Left out until there are facts to give. */
+  result?: Localized<string>;
+  /** The tech behind this part, not behind the whole product. */
   stack: string[];
 }
 
-export const projects: Project[] = [
+/** In reading order: each one links to the next, the last one to the first. */
+export const caseStudies: CaseStudy[] = [
   {
-    name: "Seria",
-    image: "/project/seria.png",
-    role: { en: "Freelance Fullstack Developer", id: "Fullstack Developer Freelance" },
-    period: { start: "2026-01", end: "present" },
-    org: { en: "Minecraft server community", id: "Komunitas server Minecraft" },
-    summary: {
-      en: "The web ecosystem for a Minecraft server community — storefront, admin CMS, and a Java/Spigot plugin that bridges the web backend to the live game server over RCON. Payment gateway (Duitku) integration with signature verification and webhook idempotency.",
-      id: "Ekosistem web untuk komunitas server Minecraft — storefront, CMS admin, dan plugin Java/Spigot yang menghubungkan backend web ke server game yang sedang berjalan lewat RCON. Integrasi payment gateway (Duitku) dengan verifikasi signature dan webhook yang idempoten."
+    slug: "seria-voting",
+    project: "seria",
+    title: {
+      en: "Website votes that reach the game lobby",
+      id: "Vote di website yang sampai ke lobby game"
     },
-    access: {
-      en: "Public landing page and store · source code private",
-      id: "Landing page dan store publik · source code private"
+    lead: {
+      en: "Players vote for the Seria Minecraft server on seria.id and collect the reward in the game. I have been building Seria's websites as a freelance fullstack developer since January 2026.",
+      id: "Pemain bisa vote untuk server Minecraft Seria di seria.id, lalu mengambil hadiahnya di dalam game. Saya membangun situs-situs Seria sebagai fullstack developer freelance sejak Januari 2026."
     },
-    links: [
-      { label: { en: "Website", id: "Situs web" }, href: "https://www.seria.id" },
-      { label: { en: "Store", id: "Store" }, href: "https://www.store.seria.id" }
+    description: {
+      en: "How a vote on seria.id becomes a reward in the Minecraft lobby: through the store's API and the game's proxy, and never rewarded twice.",
+      id: "Cara vote di seria.id menjadi hadiah di lobby Minecraft: lewat API toko dan proxy game, tanpa hadiah yang diberikan dua kali."
+    },
+    problem: {
+      en: "Seria's site needed modern features that catch a player's eye, above all a daily vote. The vote happens on the web, but the reward is given in the game. Any server in between can be down, and still no vote may get lost or be rewarded twice.",
+      id: "Situs Seria butuh fitur modern yang menarik perhatian pemain, terutama vote harian. Vote terjadi di web, tapi hadiahnya diberikan di dalam game. Salah satu server di antaranya bisa saja sedang mati, tapi vote tidak boleh hilang dan hadiahnya tidak boleh diberikan dua kali."
+    },
+    steps: [
+      {
+        title: { en: "Top voters in 3D", id: "Pemain teratas dalam 3D" },
+        text: {
+          en: "The month's ten most active voters stand on the home page as 3D players in their own skins, on ground that rises with their votes. The 3D code is only downloaded when they are about to come into view.",
+          id: "Sepuluh pemain yang paling rajin vote bulan ini berdiri di halaman depan sebagai karakter 3D dengan skin mereka sendiri, di atas tanah yang naik sesuai jumlah vote. Kode 3D baru diunduh saat mereka hampir terlihat."
+        }
+      },
+      {
+        title: { en: "From the site to the lobby", id: "Dari situs sampai ke lobby" },
+        text: {
+          en: "The site calls the store's API. It checks the captcha, the player and the 24-hour limit, then sends a signed vote to the game's proxy over the Votifier protocol. The lobby gives the player a Vote Key.",
+          id: "Situs memanggil API toko. API ini memeriksa captcha, nama pemain, dan batas 24 jam, lalu mengirim vote dengan signature ke proxy game lewat protokol Votifier. Pemain menerima Vote Key dari lobby."
+        }
+      },
+      {
+        title: { en: "Send again only when it is safe", id: "Dikirim ulang hanya jika aman" },
+        text: {
+          en: "Every vote is saved first. If the proxy cannot be reached, it is sent again for up to 24 hours. If only the answer gets lost, it waits for a manual check, so nobody is rewarded twice.",
+          id: "Setiap vote disimpan dulu. Jika proxy tidak bisa dihubungi, vote dikirim ulang sampai 24 jam. Jika hanya jawabannya yang hilang, vote menunggu dicek manual, jadi tidak ada hadiah yang diberikan dua kali."
+        }
+      }
     ],
     stack: [
       "Next.js",
       "TypeScript",
-      "Prisma",
-      "Supabase",
-      "PostgreSQL",
-      "AWS",
-      "Java",
-      "RCON",
-      "Duitku"
-    ]
-  },
-  {
-    name: "GM Workspace",
-    image: "/project/gm-workspace.png",
-    role: { en: "Freelance Fullstack Developer", id: "Fullstack Developer Freelance" },
-    period: { start: "2026-07", end: "present" },
-    org: { en: "Self-employed / individual client", id: "Mandiri / klien perorangan" },
-    summary: {
-      en: "An internal management platform for a YouTube production team — automated payroll, a tiered bonus engine driven by asynchronous view-count syncing, and Google Drive integration with OAuth + encrypted token storage.",
-      id: "Platform manajemen internal untuk tim produksi YouTube — penggajian otomatis, mesin bonus bertingkat yang digerakkan sinkronisasi jumlah view secara asinkron, dan integrasi Google Drive dengan OAuth + penyimpanan token terenkripsi."
-    },
-    access: { en: "Private client project", id: "Proyek private milik klien" },
-    stack: [
-      "Next.js",
-      "TypeScript",
       "Tailwind CSS",
-      "HeroUI",
+      "skinview3d",
       "Prisma",
-      "Supabase",
       "PostgreSQL",
-      "NextAuth",
-      "YouTube API",
-      "Google Drive API"
+      "Supabase",
+      "Cloudflare Turnstile",
+      "Votifier"
     ]
   },
   {
-    name: "RSTPOS",
-    image: "/project/rstpos.png",
-    role: { en: "Backend Developer Intern", id: "Backend Developer (Magang)" },
-    period: { start: "2026-02", end: "2026-06" },
-    org: { en: "PT. Rizq Sanjaya Teknologi", id: "PT. Rizq Sanjaya Teknologi" },
-    summary: {
-      en: "A multi-branch Point of Sale system for retail/F&B. Built the REST API and internal dashboard — atomic stock adjustments, branch-scoped inventory, and role-based access.",
-      id: "Sistem Point of Sale multi-cabang untuk retail/F&B. Membangun REST API dan dashboard internal — penyesuaian stok yang atomik, inventaris per cabang, dan akses berbasis peran."
+    slug: "seria-payments",
+    project: "seria-store",
+    title: {
+      en: "Payments that can't double-charge",
+      id: "Pembayaran yang tidak bisa menagih dua kali"
     },
-    stack: ["Django REST Framework", "PostgreSQL", "Docker", "Python"]
-  }
-];
-
-export interface DeepDive {
-  title: Localized<string>;
-  /** Project name, the same in both languages. */
-  project: string;
-  problem: Localized<string>;
-  approach: Localized<string[]>;
-  stack: string[];
-}
-
-export const deepDives: DeepDive[] = [
-  {
-    title: { en: "Payments that can't double-charge", id: "Pembayaran yang tidak bisa menagih dua kali" },
-    project: "Seria",
+    lead: {
+      en: "Seria Store takes its payments through Duitku. I have been building it as a freelance fullstack developer since January 2026.",
+      id: "Toko Seria menerima pembayaran lewat Duitku. Saya membangunnya sebagai fullstack developer freelance sejak Januari 2026."
+    },
+    description: {
+      en: "How the Seria Minecraft store gives exactly one item for every paid order, however often Duitku's payment webhook arrives.",
+      id: "Cara Toko Seria memberikan tepat satu item untuk setiap pesanan yang dibayar, sesering apa pun webhook Duitku datang."
+    },
     problem: {
-      en: "Duitku's payment webhook can retry, arrive out of order, or fire more than once for the same order — and every one of those has to end with exactly one entitlement granted, never zero, never two.",
-      id: "Webhook pembayaran Duitku bisa dikirim ulang, datang tidak berurutan, atau terpicu lebih dari sekali untuk pesanan yang sama — dan semuanya harus berakhir dengan tepat satu item diberikan, tidak nol, tidak dua."
+      en: "Duitku's payment webhook can retry, arrive out of order, or fire more than once for the same order. Every one of those has to end with exactly one item given: never zero, never two.",
+      id: "Webhook Duitku bisa dikirim ulang, datang tidak berurutan, atau terpicu lebih dari sekali untuk pesanan yang sama. Semuanya harus berakhir dengan tepat satu item diberikan: tidak nol, tidak dua."
     },
-    approach: {
-      en: [
-        "Verify every callback against Duitku's HMAC-SHA256 signature before touching the database",
-        "Treat the order row as the source of truth — a webhook for an already-PAID order short-circuits instead of re-granting",
-        "Only call the RCON bridge to grant the in-game item after the order state transition commits"
-      ],
-      id: [
-        "Memverifikasi setiap callback dengan signature HMAC-SHA256 dari Duitku sebelum menyentuh database",
-        "Menjadikan baris pesanan sebagai sumber kebenaran — webhook untuk pesanan yang sudah PAID langsung dihentikan, bukan memberikan item lagi",
-        "Baru memanggil jembatan RCON untuk memberikan item di dalam game setelah perubahan status pesanan tersimpan"
-      ]
-    },
+    steps: [
+      {
+        title: { en: "Check the signature first", id: "Signature diperiksa dulu" },
+        text: {
+          en: "Every callback is verified against Duitku's HMAC-SHA256 signature before the database is touched.",
+          id: "Setiap callback diverifikasi dengan signature HMAC-SHA256 dari Duitku sebelum database disentuh."
+        }
+      },
+      {
+        title: { en: "Let the order status decide", id: "Status pesanan yang menentukan" },
+        text: {
+          en: "The order row is the source of truth. A webhook for an order that is already PAID stops right there, so the item is not given again.",
+          id: "Baris pesanan jadi sumber kebenaran. Webhook untuk pesanan yang sudah PAID langsung dihentikan, jadi itemnya tidak diberikan lagi."
+        }
+      },
+      {
+        title: { en: "Deliver the item last", id: "Item dikirim paling akhir" },
+        text: {
+          en: "The RCON bridge to the game server is only called after the new order status has been saved.",
+          id: "Jembatan RCON ke server game baru dipanggil setelah perubahan status pesanan tersimpan."
+        }
+      }
+    ],
     stack: [
       "Next.js",
       "TypeScript",
       "Tailwind CSS",
-      "ShadcnUi",
+      "shadcn/ui",
       "Prisma",
       "Supabase",
       "PostgreSQL",
@@ -137,66 +307,88 @@ export const deepDives: DeepDive[] = [
     ]
   },
   {
+    slug: "seria-game-bridge",
+    project: "seria-store",
     title: { en: "A real-time bridge to a game server", id: "Jembatan real-time ke server game" },
-    project: "Seria",
+    lead: {
+      en: "Seria Store sells items for a running Minecraft server. I built the bridge between the two, as a freelance fullstack developer since January 2026.",
+      id: "Toko Seria menjual item untuk server Minecraft yang sedang berjalan. Saya membangun jembatan di antara keduanya, sebagai fullstack developer freelance sejak Januari 2026."
+    },
+    description: {
+      en: "How purchases in the Seria store reach a live Minecraft server: a small RCON client in Java, one path for every item, and a plugin that does little.",
+      id: "Cara pembelian di Toko Seria sampai ke server Minecraft: klien RCON kecil di Java, satu jalur untuk semua item, dan plugin dengan tugas yang sempit."
+    },
     problem: {
-      en: "The webstore and the Minecraft server are two separate processes. A purchase on the web has to reach the game server reliably, and the plugin side has to speak RCON correctly under load.",
-      id: "Webstore dan server Minecraft adalah dua proses terpisah. Pembelian di web harus sampai ke server game dengan andal, dan sisi plugin harus menjalankan RCON dengan benar saat beban sedang tinggi."
+      en: "The store and the Minecraft server are two separate processes. A purchase on the web has to reach the game server reliably, and the plugin side has to speak RCON correctly under load.",
+      id: "Toko dan server Minecraft adalah dua proses terpisah. Pembelian di web harus sampai ke server game dengan andal, dan sisi plugin harus menjalankan RCON dengan benar saat beban sedang tinggi."
     },
-    approach: {
-      en: [
-        "Built a small RCON client in Java implementing the packet protocol directly (auth, exec, response) rather than pulling in a heavier framework",
-        "Wrapped entitlement grants behind a single sendCommand path so retries and failures are handled in one place",
-        "Kept the plugin's responsibilities narrow — permission grants and in-game notifications, nothing else"
-      ],
-      id: [
-        "Membangun klien RCON kecil di Java yang langsung mengimplementasikan protokol paketnya (auth, exec, response), alih-alih memakai framework yang lebih berat",
-        "Membungkus pemberian item di balik satu jalur sendCommand, sehingga retry dan kegagalan ditangani di satu tempat",
-        "Menjaga tanggung jawab plugin tetap sempit — hanya pemberian izin dan notifikasi di dalam game"
-      ]
-    },
+    steps: [
+      {
+        title: { en: "A small RCON client of my own", id: "Klien RCON kecil buatan sendiri" },
+        text: {
+          en: "I wrote the client in Java and implemented the packet protocol directly (auth, exec, response), instead of pulling in a heavier framework.",
+          id: "Kliennya saya tulis di Java dan langsung mengimplementasikan protokol paketnya (auth, exec, response), tanpa framework yang lebih berat."
+        }
+      },
+      {
+        title: { en: "One path for every item", id: "Satu jalur untuk semua item" },
+        text: {
+          en: "Every item goes through a single sendCommand path, so retries and failures are handled in one place.",
+          id: "Setiap item dikirim lewat satu jalur sendCommand, jadi retry dan kegagalan ditangani di satu tempat."
+        }
+      },
+      {
+        title: { en: "A plugin that does little", id: "Plugin dengan tugas yang sempit" },
+        text: {
+          en: "The plugin grants permissions and sends notifications in the game. It does nothing else.",
+          id: "Plugin hanya memberi izin dan mengirim notifikasi di dalam game. Tidak ada tugas lain."
+        }
+      }
+    ],
     stack: ["Java", "Spigot", "RCON"]
   },
   {
-    title: { en: "Inventory that survives concurrent branches", id: "Inventaris yang aman saat banyak cabang bekerja bersamaan" },
-    project: "RSTPOS",
+    slug: "gm-workspace-payroll",
+    project: "gm-workspace",
+    title: {
+      en: "A payroll engine that can't pay twice",
+      id: "Mesin penggajian yang tidak bisa membayar dua kali"
+    },
+    lead: {
+      en: "GM Workspace runs payroll and view-based bonuses for a YouTube production team. I have been building it as a freelance fullstack developer since July 2026.",
+      id: "GM Workspace mengurus gaji dan bonus berdasarkan jumlah view untuk tim produksi YouTube. Saya membangunnya sebagai fullstack developer freelance sejak Juli 2026."
+    },
+    description: {
+      en: "How GM Workspace keeps a bonus from being paid twice when view counts sync, retry and overlap with a payroll run.",
+      id: "Cara GM Workspace mencegah bonus dibayar dua kali saat sinkronisasi jumlah view diulang atau bertumpuk dengan penggajian."
+    },
     problem: {
-      en: "Multiple branches can adjust stock for the same product at the same time. Without locking, two concurrent requests can both read the same quantity and one adjustment silently overwrites the other.",
-      id: "Beberapa cabang bisa menyesuaikan stok produk yang sama di waktu yang bersamaan. Tanpa penguncian, dua request bersamaan bisa membaca jumlah yang sama, dan satu penyesuaian diam-diam menimpa yang lain."
+      en: "Bonus tiers depend on view counts that sync in the background. If a sync overlaps with a payroll run, or retries after a partial failure, the same bonus can get queued more than once.",
+      id: "Tingkatan bonus bergantung pada jumlah view yang disinkronkan di latar belakang. Jika sinkronisasi bertumpuk dengan proses penggajian, atau diulang setelah gagal sebagian, bonus yang sama bisa masuk antrean lebih dari sekali."
     },
-    approach: {
-      en: [
-        "Used select_for_update() inside an atomic transaction to lock the stock row for the duration of the adjustment",
-        "Rejected adjustments that would push quantity negative, before the write ever happens",
-        "Logged every adjustment (branch, product, quantity, reason) for audit and reconciliation"
-      ],
-      id: [
-        "Memakai select_for_update() di dalam transaksi atomik untuk mengunci baris stok selama penyesuaian berlangsung",
-        "Menolak penyesuaian yang akan membuat jumlah stok negatif, sebelum data sempat ditulis",
-        "Mencatat setiap penyesuaian (cabang, produk, jumlah, alasan) untuk audit dan rekonsiliasi"
-      ]
-    },
-    stack: ["Django REST Framework", "Python", "PostgreSQL", "Docker"]
-  },
-  {
-    title: { en: "A payroll engine that can't pay twice", id: "Mesin penggajian yang tidak bisa membayar dua kali" },
-    project: "GM Workspace",
-    problem: {
-      en: "Bonus tiers are driven by asynchronous view-count syncing jobs. If a sync job overlaps with a payroll run, or retries after a partial failure, the same bonus can get queued more than once.",
-      id: "Tingkatan bonus digerakkan oleh job sinkronisasi jumlah view yang berjalan asinkron. Jika job sinkronisasi bertumpuk dengan proses penggajian, atau diulang setelah gagal sebagian, bonus yang sama bisa masuk antrean lebih dari sekali."
-    },
-    approach: {
-      en: [
-        "Ordered guard logic around the payout step so a bonus can only move from 'pending' to 'paid' once",
-        "Decoupled the view-count sync from the payout calculation so a slow or retried sync never blocks payroll from running on schedule",
-        "Modeled tiers as data, not conditionals, so a new bonus tier is a config change, not a deploy"
-      ],
-      id: [
-        "Menyusun logika penjaga yang berurutan di langkah pembayaran, sehingga bonus hanya bisa berpindah dari 'pending' ke 'paid' satu kali",
-        "Memisahkan sinkronisasi jumlah view dari perhitungan pembayaran, sehingga sinkronisasi yang lambat atau diulang tidak pernah menghambat penggajian sesuai jadwal",
-        "Memodelkan tingkatan bonus sebagai data, bukan percabangan kondisi, sehingga tingkatan baru cukup diubah lewat konfigurasi, bukan deploy"
-      ]
-    },
+    steps: [
+      {
+        title: { en: "Pending becomes paid only once", id: "Pending hanya bisa jadi paid sekali" },
+        text: {
+          en: "Ordered guards around the payout step let a bonus move from 'pending' to 'paid' only once.",
+          id: "Langkah pembayaran dijaga pemeriksaan yang berurutan, jadi sebuah bonus hanya bisa berpindah dari 'pending' ke 'paid' satu kali."
+        }
+      },
+      {
+        title: { en: "The sync never holds up payroll", id: "Sinkronisasi tidak menahan penggajian" },
+        text: {
+          en: "Syncing view counts is separate from calculating payouts. A slow or repeated sync does not stop payroll from running on schedule.",
+          id: "Sinkronisasi jumlah view dipisahkan dari perhitungan pembayaran. Sinkronisasi yang lambat atau diulang tidak menghambat penggajian sesuai jadwal."
+        }
+      },
+      {
+        title: { en: "Tiers are data, not code", id: "Tingkatan bonus adalah data" },
+        text: {
+          en: "Bonus tiers are modelled as data rather than as conditions in the code. A new tier is a configuration change, not a deploy.",
+          id: "Tingkatan bonus dimodelkan sebagai data, bukan percabangan kondisi di kode. Tingkatan baru cukup diubah lewat konfigurasi, tanpa deploy."
+        }
+      }
+    ],
     stack: [
       "Next.js",
       "TypeScript",
@@ -209,8 +401,201 @@ export const deepDives: DeepDive[] = [
       "YouTube API",
       "Google Drive API"
     ]
+  },
+  {
+    slug: "rstpos-inventory",
+    project: "rstpos",
+    title: {
+      en: "Inventory that survives concurrent branches",
+      id: "Inventaris yang aman saat banyak cabang bekerja bersamaan"
+    },
+    lead: {
+      en: "RSTPOS is a point of sale for businesses with several branches. I built its REST API and internal dashboard as a backend developer intern, from February to June 2026.",
+      id: "RSTPOS adalah point of sale untuk usaha dengan banyak cabang. Saya membangun REST API dan dashboard internalnya saat magang sebagai backend developer, Februari sampai Juni 2026."
+    },
+    description: {
+      en: "How RSTPOS keeps stock correct when several branches adjust the same product at once: row locks, no negative stock, and a log of every change.",
+      id: "Cara RSTPOS menjaga stok tetap benar saat banyak cabang menyesuaikan produk yang sama: kunci baris, stok minus ditolak, dan semua perubahan dicatat."
+    },
+    problem: {
+      en: "Several branches can adjust the stock of the same product at the same moment. Without a lock, two requests can read the same quantity, and one adjustment silently overwrites the other.",
+      id: "Beberapa cabang bisa menyesuaikan stok produk yang sama di waktu yang bersamaan. Tanpa penguncian, dua request bisa membaca jumlah yang sama, dan satu penyesuaian diam-diam menimpa yang lain."
+    },
+    steps: [
+      {
+        title: { en: "Lock the stock row", id: "Baris stoknya dikunci" },
+        text: {
+          en: "Each adjustment runs in an atomic transaction and locks its stock row with select_for_update() until it is done.",
+          id: "Setiap penyesuaian berjalan di dalam transaksi atomik dan mengunci baris stoknya dengan select_for_update() sampai selesai."
+        }
+      },
+      {
+        title: { en: "Refuse negative stock", id: "Stok minus ditolak" },
+        text: {
+          en: "An adjustment that would push the quantity below zero is rejected before anything is written.",
+          id: "Penyesuaian yang akan membuat jumlah stok negatif ditolak sebelum ada data yang ditulis."
+        }
+      },
+      {
+        title: { en: "Log every change", id: "Setiap perubahan dicatat" },
+        text: {
+          en: "Branch, product, quantity and reason are recorded for every adjustment, for audits and reconciliation.",
+          id: "Cabang, produk, jumlah, dan alasannya dicatat untuk setiap penyesuaian, sebagai bahan audit dan rekonsiliasi."
+        }
+      }
+    ],
+    stack: ["Django REST Framework", "Python", "PostgreSQL", "Docker"]
+  },
+  {
+    slug: "kaseto-cancel",
+    project: "kaseto",
+    title: {
+      en: "Cancel that kills the whole process tree",
+      id: "Cancel yang mematikan seluruh pohon proses"
+    },
+    lead: {
+      en: "Kaseto is my own desktop app for downloading and converting audio and video. It runs yt-dlp and FFmpeg as child processes, and Cancel has to stop all of them.",
+      id: "Kaseto adalah aplikasi desktop buatan saya untuk mengunduh dan mengonversi audio dan video. Kaseto menjalankan yt-dlp dan FFmpeg sebagai child process, dan Cancel harus menghentikan semuanya."
+    },
+    description: {
+      en: "How Kaseto's Cancel button ends yt-dlp, FFmpeg and every other child process on Windows, macOS and Linux before it cleans up.",
+      id: "Cara tombol Cancel di Kaseto menghentikan yt-dlp, FFmpeg, dan semua child process di Windows, macOS, dan Linux sebelum bersih-bersih."
+    },
+    problem: {
+      en: "yt-dlp starts FFmpeg, and on Windows killing a process does not kill its children. A naive cancel leaves an orphaned FFmpeg still writing, and a temporary file the system refuses to delete because something still holds it open.",
+      id: "yt-dlp menjalankan FFmpeg, dan di Windows mematikan sebuah proses tidak ikut mematikan proses anaknya. Cancel yang naif meninggalkan FFmpeg yatim yang masih menulis, dan file sementara yang tidak bisa dihapus karena masih dipakai."
+    },
+    steps: [
+      {
+        title: { en: "One handle for the whole tree", id: "Satu handle untuk seluruh pohon" },
+        text: {
+          en: "Every child process joins a Windows Job Object with KILL_ON_JOB_CLOSE. Closing one handle ends the entire tree, grandchildren included.",
+          id: "Setiap child process dimasukkan ke Windows Job Object dengan KILL_ON_JOB_CLOSE. Menutup satu handle mengakhiri seluruh pohon proses, termasuk cucunya."
+        }
+      },
+      {
+        title: { en: "Ask first, then force", id: "Diminta dulu, baru dipaksa" },
+        text: {
+          en: "Cancel sends a soft CTRL_BREAK and closes the job after a grace period. Process groups on Unix get the same two steps.",
+          id: "Cancel mengirim CTRL_BREAK yang lembut, lalu menutup job setelah masa tenggang. Process group di Unix mendapat dua langkah yang sama."
+        }
+      },
+      {
+        title: { en: "Clean up after the exit", id: "Bersih-bersih setelah berhenti" },
+        text: {
+          en: "Temporary files are removed only once the process has really exited. CI proves that the tree ends on Windows, macOS and Linux.",
+          id: "File sementara baru dihapus setelah prosesnya benar-benar berhenti. CI membuktikan pohon prosesnya berakhir di Windows, macOS, dan Linux."
+        }
+      }
+    ],
+    stack: ["Go", "FFmpeg", "yt-dlp"]
+  },
+  {
+    slug: "kaseto-live-progress",
+    project: "kaseto",
+    title: {
+      en: "Live progress that survives a reconnect",
+      id: "Progres langsung yang tetap utuh saat tersambung ulang"
+    },
+    lead: {
+      en: "Kaseto is my own desktop app for downloading and converting audio and video. Its interface follows every job live, even after the connection drops.",
+      id: "Kaseto adalah aplikasi desktop buatan saya untuk mengunduh dan mengonversi audio dan video. Tampilannya mengikuti setiap job secara langsung, juga setelah koneksinya sempat putus."
+    },
+    description: {
+      en: "How Kaseto shows live job progress over Server-Sent Events without losing a change of state when a tab reconnects.",
+      id: "Cara Kaseto menampilkan progres job lewat Server-Sent Events tanpa kehilangan perubahan status saat tab tersambung ulang."
+    },
+    problem: {
+      en: "The interface follows each job over Server-Sent Events. Reading the stored history and then subscribing leaves a gap: an event fired between the two steps is lost for good, and a reconnecting tab can miss the one change that mattered.",
+      id: "Tampilan mengikuti setiap job lewat Server-Sent Events. Membaca riwayat tersimpan lalu berlangganan meninggalkan celah: event yang terjadi di antara dua langkah itu hilang selamanya, dan tab yang tersambung ulang bisa melewatkan satu perubahan yang paling penting."
+    },
+    steps: [
+      {
+        title: { en: "Subscribe first, then read", id: "Berlangganan dulu, baru membaca" },
+        text: {
+          en: "The live stream is opened before the stored history is read. Live events whose sequence number the history already delivered are dropped.",
+          id: "Stream langsung dibuka sebelum riwayat tersimpan dibaca. Event langsung yang nomor urutnya sudah dikirim oleh riwayat dibuang."
+        }
+      },
+      {
+        title: { en: "Keep what matters", id: "Yang penting disimpan" },
+        text: {
+          en: "Only state, error and done are stored and can be replayed. Progress may be lost: it is limited to four updates a second, and a reconnect gets one fresh snapshot.",
+          id: "Hanya state, error, dan done yang disimpan dan bisa diputar ulang. Progres boleh hilang: dibatasi empat pembaruan per detik, dan koneksi ulang mendapat satu snapshot baru."
+        }
+      },
+      {
+        title: { en: "Nobody slows the publisher down", id: "Publisher tidak pernah ditahan" },
+        text: {
+          en: "A slow subscriber may lose progress, but never a change of state. If sending one would block, that connection is closed.",
+          id: "Pelanggan yang lambat boleh kehilangan progres, tapi tidak pernah perubahan status. Jika pengirimannya akan tertahan, koneksi itu ditutup."
+        }
+      }
+    ],
+    stack: ["Go", "React", "TypeScript", "SQLite"]
+  },
+  {
+    slug: "kaseto-retries",
+    project: "kaseto",
+    title: { en: "Retries that know when to give up", id: "Retry yang tahu kapan harus berhenti" },
+    lead: {
+      en: "Kaseto is my own desktop app for downloading and converting audio and video. When a download fails, it decides by itself whether trying again makes sense.",
+      id: "Kaseto adalah aplikasi desktop buatan saya untuk mengunduh dan mengonversi audio dan video. Saat unduhan gagal, Kaseto memutuskan sendiri apakah layak dicoba lagi."
+    },
+    description: {
+      en: "How Kaseto decides which failed downloads to retry, how long to wait, and when to stop asking a source that has said no.",
+      id: "Cara Kaseto memutuskan unduhan gagal mana yang diulang, berapa lama menunggu, dan kapan berhenti meminta ke sumber yang menolak."
+    },
+    problem: {
+      en: "A download can fail because the network dropped for a moment, because the source limits how often it can be asked, or because the video is private. Treating all three the same means giving up too early, or hammering a source that has already said no.",
+      id: "Unduhan bisa gagal karena jaringan sempat putus, karena sumbernya membatasi laju permintaan, atau karena videonya privat. Memperlakukan ketiganya dengan cara yang sama berarti menyerah terlalu cepat, atau terus membombardir sumber yang sudah menolak."
+    },
+    steps: [
+      {
+        title: { en: "Name the failure first", id: "Kenali dulu kegagalannya" },
+        text: {
+          en: "Every failure is classed as transient, throttled, tool outdated, permanent or local. Only transient and throttled failures are retried, at most three times.",
+          id: "Setiap kegagalan digolongkan sebagai sementara, dibatasi, tool usang, permanen, atau lokal. Hanya kegagalan sementara dan dibatasi yang diulang, maksimal tiga kali."
+        }
+      },
+      {
+        title: { en: "Wait longer each time", id: "Jedanya makin lama" },
+        text: {
+          en: "Throttled retries back off from 30 seconds to 5 minutes with ±20% jitter, so jobs that were limited together do not all come back at once.",
+          id: "Retry yang dibatasi mundur bertahap dari 30 detik hingga 5 menit dengan jitter ±20%, jadi job yang dibatasi bersamaan tidak kembali serentak."
+        }
+      },
+      {
+        title: { en: "One at a time after a 429", id: "Satu per satu setelah 429" },
+        text: {
+          en: "After an HTTP 429 the scheduler runs one job at a time for five minutes, because parallel downloads only extend the limit.",
+          id: "Setelah HTTP 429, scheduler hanya menjalankan satu job selama lima menit, karena unduhan paralel justru memperpanjang pembatasan."
+        }
+      }
+    ],
+    stack: ["Go", "SQLite"]
   }
 ];
+
+/** The case study at an address. */
+export function caseStudyAt(slug: string): CaseStudy {
+  const study = caseStudies.find((entry) => entry.slug === slug);
+  if (!study) throw new Error(`No case study at ${slug}`);
+  return study;
+}
+
+/** The product a case study is about. */
+export function projectOf(study: CaseStudy): Project {
+  const project = projects.find((item) => item.id === study.project);
+  if (!project) throw new Error(`No product "${study.project}" for the case study ${study.slug}`);
+  return project;
+}
+
+/** The case study to read after `slug`; after the last one, the first. */
+export function nextCaseStudy(slug: string): CaseStudy {
+  const index = caseStudies.indexOf(caseStudyAt(slug));
+  return caseStudies[(index + 1) % caseStudies.length];
+}
 
 export interface ExperienceEntry {
   /** Tells the structured data which entry is an employer and which a school. */
@@ -219,8 +604,7 @@ export interface ExperienceEntry {
   org: string;
   role: Localized<string>;
   period: Period;
-  location?: Localized<string>;
-  bullets: Localized<string[]>;
+  summary: Localized<string>;
 }
 
 export const experience: ExperienceEntry[] = [
@@ -229,60 +613,39 @@ export const experience: ExperienceEntry[] = [
     org: "PT Megatama Inti Solusi",
     role: { en: "Functional Consultant", id: "Functional Consultant" },
     period: { start: "2026-11", end: "present" },
-    bullets: {
-      en: ["Working on Microsoft Dynamics 365 Business Central in the AI division"],
-      id: ["Mengerjakan Microsoft Dynamics 365 Business Central di divisi AI"]
+    summary: {
+      en: "Working on Microsoft Dynamics 365 Business Central in the AI division.",
+      id: "Mengerjakan Microsoft Dynamics 365 Business Central di divisi AI."
     }
   },
   {
     kind: "freelance",
     org: "GM Workspace",
-    role: { en: "Freelance Fullstack Developer", id: "Fullstack Developer Freelance" },
+    role: FREELANCE,
     period: { start: "2026-07", end: "present" },
-    location: { en: "Remote · Individual client", id: "Remote · Klien perorangan" },
-    bullets: {
-      en: [
-        "Designed the payroll and tiered bonus engine end to end, including concurrency-safe payout logic",
-        "Integrated Google Drive (OAuth + AES-256-GCM encrypted token storage) for team asset management"
-      ],
-      id: [
-        "Merancang mesin penggajian dan bonus bertingkat dari awal sampai akhir, termasuk logika pembayaran yang aman dari konkurensi",
-        "Mengintegrasikan Google Drive (OAuth + penyimpanan token terenkripsi AES-256-GCM) untuk pengelolaan aset tim"
-      ]
+    summary: {
+      en: "Designed the payroll engine and its tiered bonuses from start to finish, plus a Google Drive integration with encrypted tokens.",
+      id: "Merancang mesin penggajian dan bonus bertingkat dari awal sampai akhir, plus integrasi Google Drive dengan token terenkripsi."
     }
   },
   {
     kind: "job",
-    org: "RSTPOS — PT. Rizq Sanjaya Teknologi",
-    role: { en: "Backend Developer Intern", id: "Backend Developer (Magang)" },
+    org: "PT Rizq Sanjaya Teknologi",
+    role: { en: "Backend developer, intern", id: "Backend developer, magang" },
     period: { start: "2026-02", end: "2026-06" },
-    location: { en: "Internship", id: "Magang" },
-    bullets: {
-      en: [
-        "Built REST APIs and the internal dashboard for a multi-branch retail/F&B POS system",
-        "Implemented atomic, race-safe stock adjustment logic across branches"
-      ],
-      id: [
-        "Membangun REST API dan dashboard internal untuk sistem POS retail/F&B multi-cabang",
-        "Mengimplementasikan logika penyesuaian stok yang atomik dan aman dari race condition antarcabang"
-      ]
+    summary: {
+      en: "Built the REST API and internal dashboard of RSTPOS, including stock adjustments that are safe from race conditions between branches.",
+      id: "Membangun REST API dan dashboard internal RSTPOS, termasuk penyesuaian stok yang aman dari race condition antarcabang."
     }
   },
   {
     kind: "freelance",
     org: "Seria",
-    role: { en: "Freelance Fullstack Developer", id: "Fullstack Developer Freelance" },
+    role: FREELANCE,
     period: { start: "2026-01", end: "present" },
-    location: { en: "Remote · Minecraft server community", id: "Remote · Komunitas server Minecraft" },
-    bullets: {
-      en: [
-        "Built the storefront, admin CMS, and payment gateway integration (Duitku)",
-        "Wrote a Java/Spigot plugin bridging the web backend and game server in real time via RCON"
-      ],
-      id: [
-        "Membangun storefront, CMS admin, dan integrasi payment gateway (Duitku)",
-        "Menulis plugin Java/Spigot yang menghubungkan backend web dan server game secara real-time lewat RCON"
-      ]
+    summary: {
+      en: "Built the server's website and its store, including the admin CMS, payments through Duitku, and a Java plugin that connects the web to the game server.",
+      id: "Membangun situs server dan toko webnya, termasuk CMS admin, pembayaran lewat Duitku, dan plugin Java yang menghubungkan web ke server game."
     }
   },
   {
@@ -290,141 +653,9 @@ export const experience: ExperienceEntry[] = [
     org: "Politeknik Negeri Lampung",
     role: { en: "D3 Informatics Management", id: "D3 Manajemen Informatika" },
     period: { start: "2023-08", end: "2026-09" },
-    location: { en: "Bandar Lampung, Indonesia", id: "Bandar Lampung, Indonesia" },
-    bullets: {
-      en: [
-        "Best Presentation winner at Expo 2025 for a digital building-reservation system for the campus — Next.js, Redis (Upstash), Supabase Postgres",
-        "Graduated in September 2026 with a final GPA of 3.76"
-      ],
-      id: [
-        "Juara Best Presentation di Expo 2025 untuk sistem reservasi gedung digital kampus — Next.js, Redis (Upstash), Supabase Postgres",
-        "Lulus September 2026 dengan IPK 3,76"
-      ]
+    summary: {
+      en: "Graduated with a GPA of 3.76. Won Best Presentation at Expo 2025 for a campus building reservation system.",
+      id: "Lulus dengan IPK 3,76. Juara Best Presentation di Expo 2025 untuk sistem reservasi gedung kampus."
     }
   }
 ];
-
-export interface SideProjectFact {
-  value: string;
-  label: Localized<string>;
-}
-
-export interface SideProject {
-  name: string;
-  /** Screenshot in public/project. Optional: the section lays out without it. */
-  image: string;
-  /** The app's own icon, shown beside the name. */
-  logo: string;
-  repo: string;
-  website: string;
-  period: Period;
-  tagline: Localized<string>;
-  summary: Localized<string>;
-  highlights: Localized<string[]>;
-  /**
-   * Counted from the repository, not estimated. Re-count when the project
-   * moves on, or these quietly become claims that are no longer true.
-   * Last counted 2026-12-18.
-   */
-  facts: SideProjectFact[];
-  stack: string[];
-  dives: DeepDive[];
-}
-
-export const sideProject: SideProject = {
-  name: "Kaseto",
-  image: "/project/kaseto-app.webp",
-  logo: "/project/kaseto-icon.png",
-  repo: "https://github.com/irfanadwifangga/kaseto",
-  website: "https://kaseto.vercel.app",
-  period: { start: "2026-09", end: "present" },
-  tagline: { en: "Local desktop app · Go + React · audio & video", id: "Aplikasi desktop lokal · Go + React · audio & video" },
-  summary: {
-    en: "Paste a YouTube link and get an MP3, M4A, Opus, FLAC, WAV — or an MP4, MKV, WebM video up to 4K — with title, artist, cover art and album tags already filled in, entirely on your own machine. Preview and trim a clip before converting, queue a whole playlist at once, and search the full history. A Go backend keeps a persistent job queue in SQLite, drives yt-dlp and FFmpeg as child processes, and streams live progress to a bilingual React UI over Server-Sent Events. One-click tool installation with SHA-256 verification, a settings dialog with a native OS folder picker, idle auto-shutdown, crash recovery, and a Windows installer — all from a single pure-Go binary.",
-    id: "Tempel link YouTube dan dapatkan MP3, M4A, Opus, FLAC, WAV — atau video MP4, MKV, WebM hingga 4K — dengan judul, artis, cover art, dan tag album yang sudah terisi, sepenuhnya di komputer sendiri. Klip bisa dipratinjau dan dipotong sebelum dikonversi, satu playlist bisa diantrekan sekaligus, dan seluruh riwayat bisa dicari. Backend Go menyimpan antrean job yang persisten di SQLite, menjalankan yt-dlp dan FFmpeg sebagai child process, dan mengalirkan progres secara langsung ke UI React dwibahasa lewat Server-Sent Events. Instalasi tool sekali klik dengan verifikasi SHA-256, dialog pengaturan dengan folder picker native OS, auto-shutdown saat idle, pemulihan crash, dan installer Windows — semua dari satu binary Go murni."
-  },
-  highlights: {
-    en: [
-      "Layered design with one-way imports: the domain knows nothing about HTTP, SQL or child processes, and every adapter is wired in main alone",
-      "A finished file only appears by atomic rename from temp, after its name is claimed through an O_EXCL reservation, so two workers can never write the same path",
-      "On startup, crash recovery marks interrupted jobs failed, collects orphaned temp files and reconciles the history with what is actually on disk"
-    ],
-    id: [
-      "Desain berlapis dengan import satu arah: domain tidak tahu apa pun tentang HTTP, SQL, atau child process, dan setiap adapter hanya dirangkai di main",
-      "File hasil hanya muncul lewat rename atomik dari file sementara, setelah namanya diklaim lewat reservasi O_EXCL, sehingga dua worker tidak pernah menulis ke path yang sama",
-      "Saat aplikasi dijalankan, pemulihan crash menandai job yang terputus sebagai gagal, membersihkan file sementara yang tertinggal, dan mencocokkan riwayat dengan isi disk yang sebenarnya"
-    ]
-  },
-  facts: [
-    { value: "290+", label: { en: "Go test functions", id: "fungsi tes Go" } },
-    { value: "3", label: { en: "OSes tested in CI", id: "OS yang dites di CI" } },
-    { value: "5", label: { en: "cross-compiled targets", id: "target cross-compile" } },
-    { value: "0", label: { en: "cgo dependencies", id: "dependensi cgo" } }
-  ],
-  stack: ["Go", "React", "TypeScript", "SQLite", "FFmpeg", "yt-dlp", "Vite", "Inno Setup", "GitHub Actions"],
-  dives: [
-    {
-      title: { en: "Cancel that kills the whole process tree", id: "Cancel yang mematikan seluruh pohon proses" },
-      project: "Kaseto",
-      problem: {
-        en: "yt-dlp spawns FFmpeg, and on Windows killing a process does not kill its children. A naive cancel leaves an orphaned FFmpeg still writing, and a temp file the OS refuses to delete because something still holds it open.",
-        id: "yt-dlp menjalankan FFmpeg, dan di Windows mematikan sebuah proses tidak ikut mematikan proses anaknya. Cancel yang naif meninggalkan FFmpeg yatim yang masih menulis, dan file sementara yang tidak bisa dihapus OS karena masih dipakai."
-      },
-      approach: {
-        en: [
-          "Every child is adopted into a Windows Job Object with KILL_ON_JOB_CLOSE, so closing one handle ends the entire tree, grandchildren included",
-          "Cancel sends a soft CTRL_BREAK first and closes the job after a grace period; Unix process groups get the same two-step treatment",
-          "Temp files are removed only after the process has actually exited, and CI proves tree termination on Windows, macOS and Linux"
-        ],
-        id: [
-          "Setiap child process dimasukkan ke Windows Job Object dengan KILL_ON_JOB_CLOSE, sehingga menutup satu handle mengakhiri seluruh pohon proses, termasuk cucunya",
-          "Cancel mengirim CTRL_BREAK yang lembut lebih dulu, lalu menutup job setelah masa tenggang; process group di Unix mendapat perlakuan dua langkah yang sama",
-          "File sementara baru dihapus setelah prosesnya benar-benar berhenti, dan CI membuktikan penghentian pohon proses di Windows, macOS, dan Linux"
-        ]
-      },
-      stack: ["Go", "FFmpeg", "yt-dlp"]
-    },
-    {
-      title: { en: "Live progress that survives a reconnect", id: "Progres langsung yang tetap utuh saat tersambung ulang" },
-      project: "Kaseto",
-      problem: {
-        en: "The UI follows each job over Server-Sent Events. Reading stored history and then subscribing leaves a gap: any event fired between the two steps is lost for good, and a reconnecting tab can miss the one state change that mattered.",
-        id: "UI mengikuti setiap job lewat Server-Sent Events. Membaca riwayat tersimpan lalu berlangganan meninggalkan celah: event yang terjadi di antara dua langkah itu hilang selamanya, dan tab yang tersambung ulang bisa melewatkan satu perubahan status yang paling penting."
-      },
-      approach: {
-        en: [
-          "Subscribe to the live stream first, then read persisted history, and drop live events whose sequence number the history already delivered",
-          "Only state, error and done are persisted and replayable; progress is lossy, throttled to four updates a second, and a reconnect gets one fresh snapshot instead of stale frames",
-          "A slow subscriber may lose progress frames but never a state change: if one would block, that connection is closed rather than stalling the publisher"
-        ],
-        id: [
-          "Berlangganan stream langsung lebih dulu, baru membaca riwayat tersimpan, lalu membuang event langsung yang nomor urutnya sudah dikirim oleh riwayat",
-          "Hanya state, error, dan done yang disimpan dan bisa diputar ulang; progres boleh hilang, dibatasi empat pembaruan per detik, dan koneksi ulang mendapat satu snapshot baru, bukan frame lama",
-          "Pelanggan yang lambat boleh kehilangan frame progres, tapi tidak pernah perubahan status: jika pengirimannya akan tertahan, koneksi itu ditutup alih-alih menghambat publisher"
-        ]
-      },
-      stack: ["Go", "React", "TypeScript", "SQLite"]
-    },
-    {
-      title: { en: "Retries that know when to give up", id: "Retry yang tahu kapan harus berhenti" },
-      project: "Kaseto",
-      problem: {
-        en: "A download can fail because the network blinked, because the source rate-limited the machine, or because the video is private. Retrying all three the same way either gives up too early or hammers a source that has already said no.",
-        id: "Unduhan bisa gagal karena jaringan sempat putus, karena sumbernya membatasi laju permintaan, atau karena videonya privat. Mengulang ketiganya dengan cara yang sama berarti menyerah terlalu cepat, atau terus membombardir sumber yang sudah menolak."
-      },
-      approach: {
-        en: [
-          "Every failure is classified as transient, throttled, tool outdated, permanent or local, and only transient and throttled failures retry automatically, at most three times",
-          "Throttled retries back off from 30 seconds to 5 minutes with ±20% jitter, so jobs limited together do not all return at once and trigger the next limit",
-          "After an HTTP 429 the scheduler runs one job at a time for a five-minute cooldown, because parallel downloads only extend the throttling"
-        ],
-        id: [
-          "Setiap kegagalan diklasifikasikan sebagai sementara, dibatasi, tool usang, permanen, atau lokal, dan hanya kegagalan sementara dan dibatasi yang diulang otomatis, maksimal tiga kali",
-          "Retry yang dibatasi mundur bertahap dari 30 detik hingga 5 menit dengan jitter ±20%, sehingga job yang dibatasi bersamaan tidak kembali serentak dan memicu batas berikutnya",
-          "Setelah HTTP 429, scheduler hanya menjalankan satu job selama cooldown lima menit, karena unduhan paralel justru memperpanjang pembatasan"
-        ]
-      },
-      stack: ["Go", "SQLite"]
-    }
-  ]
-};

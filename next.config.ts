@@ -3,9 +3,9 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV === "development";
 
 /**
- * Hosts are listed for reCAPTCHA only; everything else is served from this
- * origin. A new third-party script, image or embed must be added here first,
- * or the browser blocks it.
+ * Turnstile, the contact form's spam check, is the only thing that comes from
+ * another host. A new third-party script, image or embed must be added here
+ * first, or the browser blocks it.
  *
  * 'unsafe-inline' for scripts is deliberate. Every page is prerendered and
  * carries dozens of inline scripts from Next, and a nonce exists only per
@@ -16,12 +16,12 @@ const isDev = process.env.NODE_ENV === "development";
  */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' https://www.google.com/recaptcha/",
-  "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
+  "connect-src 'self'",
+  "frame-src https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -44,6 +44,13 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" }
         ]
       }
+    ];
+  },
+  // The case studies live under /work/, but have no list of their own.
+  async redirects() {
+    return [
+      { source: "/work", destination: "/#projects", permanent: false },
+      { source: "/id/work", destination: "/id#projects", permanent: false }
     ];
   },
   experimental: {

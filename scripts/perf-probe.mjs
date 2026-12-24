@@ -1,8 +1,9 @@
-// Measures a production build's load, scroll and idle cost in headless Edge.
+// Measures a production build's load, scroll and idle cost in a real browser.
+// One page at a time, because anything beside it would distort the numbers.
 //
 // Usage: bun run build && bun run start -p 3300    (second terminal)
 //        bun run perf:probe [baseUrl]
-// Output: .perf/report.json and a summary table. It changes nothing.
+// Output: .perf/report.json and a summary table. Exits 1 if a page is over a limit.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -10,7 +11,18 @@ import { connect, launch, sleep } from "./lib/cdp.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3300";
 const OUT = ".perf";
-const PATHS = ["/", "/id", "/nope"];
+const PAGES = [
+  { path: "/", moving: true },
+  { path: "/id" },
+  { path: "/work/seria-payments", moving: true },
+  { path: "/nope" }
+];
+
+/** What a first visit may cost. Times are left out: they depend on the computer. */
+const LIMITS = { transferKb: 480, jsKb: 160, htmlGzipKb: 35, cls: 0.01 };
+
+/** One load says little, because the time to paint varies a lot between them. */
+const LOADS = 3;
 const PROFILES = [
   // Lighthouse's mobile profile: a mid-range phone on a slow 4G link.
   {
@@ -27,13 +39,16 @@ const PROFILES = [
 
 // Buffered observers installed before any page script runs.
 const OBSERVERS = `(() => {
-  const perf = (window.__perf = { lcp: 0, cls: 0, longTasks: [] });
+  const perf = (window.__perf = { lcp: 0, largest: "", cls: 0, longTasks: [] });
   const watch = (type, onEntry) => {
     try {
       new PerformanceObserver((list) => list.getEntries().forEach(onEntry)).observe({ type, buffered: true });
     } catch {}
   };
-  watch("largest-contentful-paint", (entry) => { perf.lcp = entry.startTime; });
+  watch("largest-contentful-paint", (entry) => {
+    perf.lcp = entry.startTime;
+    perf.largest = entry.element?.tagName.toLowerCase() ?? "";
+  });
   watch("layout-shift", (entry) => { if (!entry.hadRecentInput) perf.cls += entry.value; });
   watch("longtask", (entry) => { perf.longTasks.push({ start: entry.startTime, duration: entry.duration }); });
 })();`;
@@ -60,6 +75,7 @@ function loadMetrics(page) {
     const images = pick((name, type) => type === "img" || /\\.(png|jpe?g|webp|avif|svg)(\\?|$)/.test(name));
     return {
       lcpMs: Math.round(perf.lcp),
+      largest: perf.largest,
       cls: Number(perf.cls.toFixed(3)),
       totalBlockingMs: Math.round(perf.longTasks.reduce((total, task) => total + Math.max(0, task.duration - 50), 0)),
       longTasks: perf.longTasks.length,
@@ -75,13 +91,33 @@ function loadMetrics(page) {
   })()`);
 }
 
-// Scrolls the whole page top to bottom over eight seconds, one step per frame,
+const median = (values) => [...values].sort((a, b) => a - b)[values.length >> 1];
+
+/** Loads a page a few times: the usual times, and the worst layout shift. */
+async function loadPage(page, path) {
+  const loads = [];
+  for (let i = 0; i < LOADS; i++) {
+    const loaded = page.once("Page.loadEventFired", 90000);
+    await page.send("Page.navigate", { url: new URL(path, BASE).href });
+    await loaded;
+    await sleep(1500);
+    loads.push(await loadMetrics(page));
+  }
+  return {
+    ...loads.at(-1),
+    lcpMs: median(loads.map((load) => load.lcpMs)),
+    totalBlockingMs: median(loads.map((load) => load.totalBlockingMs)),
+    cls: Math.max(...loads.map((load) => load.cls))
+  };
+}
+
+// Scrolls the whole page top to bottom over three seconds, one step per frame,
 // and records frame times and long tasks while it does.
 function scrollMetrics(page) {
   return page.evaluate(`new Promise((resolve) => {
     window.__perf.longTasks = [];
     const end = document.documentElement.scrollHeight - innerHeight;
-    const duration = 8000;
+    const duration = 3000;
     const frames = [];
     const started = performance.now();
     let last = started;
@@ -89,7 +125,7 @@ function scrollMetrics(page) {
       frames.push(now - last);
       last = now;
       const progress = Math.min(1, (now - started) / duration);
-      window.scrollTo(0, end * progress);
+      window.scrollTo({ top: end * progress, behavior: "instant" });
       if (progress < 1) return requestAnimationFrame(step);
       const sorted = frames.slice(1).sort((a, b) => a - b);
       const at = (q) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] || 0;
@@ -108,16 +144,13 @@ function scrollMetrics(page) {
 }
 
 // Share of wall time the main thread is busy while the page sits still.
-async function idleCost(page, anchor) {
-  await page.evaluate(`(() => {
-    const el = ${anchor ? `document.querySelector(${JSON.stringify(anchor)})` : "null"};
-    window.scrollTo(0, el ? el.getBoundingClientRect().top + scrollY - 56 : 0);
-  })()`);
-  await sleep(2500);
+async function idleCost(page) {
+  await page.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
+  await sleep(1000);
   const read = async () =>
     Object.fromEntries((await page.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
   const before = await read();
-  await sleep(5000);
+  await sleep(3000);
   const after = await read();
   const seconds = after.Timestamp - before.Timestamp;
   return {
@@ -140,7 +173,7 @@ async function main() {
     await page.send("Page.addScriptToEvaluateOnNewDocument", { source: OBSERVERS });
     await page.send("Network.setCacheDisabled", { cacheDisabled: true });
 
-    for (const path of PATHS) {
+    for (const { path, moving } of PAGES) {
       const weight = await documentWeight(path);
       for (const profile of PROFILES) {
         await page.send("Emulation.setDeviceMetricsOverride", {
@@ -155,18 +188,10 @@ async function main() {
           ...(profile.network ?? { latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
         });
 
-        const loaded = page.once("Page.loadEventFired", 90000);
-        await page.send("Page.navigate", { url: new URL(path, BASE).href });
-        await loaded;
-        await sleep(5000);
-
-        const load = await loadMetrics(page);
-        const scroll = path === "/nope" ? null : await scrollMetrics(page);
+        const load = await loadPage(page, path);
+        const scroll = moving ? await scrollMetrics(page) : null;
         await page.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-        const idle =
-          profile.name === "desktop" && path !== "/nope"
-            ? { hero: await idleCost(page, null), stack: await idleCost(page, "#stack") }
-            : null;
+        const idle = moving && profile.name === "desktop" ? await idleCost(page) : null;
 
         rows.push({ path, profile: profile.name, ...weight, load, scroll, idle });
         console.log(`measured ${path} (${profile.name})`);
@@ -184,6 +209,7 @@ async function main() {
       status: r.status,
       "html kB (gz)": `${r.htmlKb} (${r.htmlGzipKb})`,
       "LCP ms": r.load.lcpMs,
+      largest: r.load.largest,
       CLS: r.load.cls,
       "TBT ms": r.load.totalBlockingMs,
       "transfer kB": r.load.transferKb,
@@ -191,9 +217,17 @@ async function main() {
       "scroll fps": r.scroll?.fps ?? "-",
       "p95 frame ms": r.scroll?.p95FrameMs ?? "-",
       "jank frames": r.scroll?.jankFrames ?? "-",
-      "idle busy % (hero/stack)": r.idle ? `${r.idle.hero.busyPercent}/${r.idle.stack.busyPercent}` : "-"
+      "idle busy %": r.idle?.busyPercent ?? "-"
     }))
   );
+
+  const over = rows.flatMap(({ path, profile, htmlGzipKb, load }) =>
+    Object.entries({ ...load, htmlGzipKb })
+      .filter(([name, value]) => value > LIMITS[name])
+      .map(([name, value]) => `${path} (${profile}): ${name} is ${value}, the limit is ${LIMITS[name]}`)
+  );
+  for (const line of over) console.error(line);
+  if (over.length) process.exitCode = 1;
 }
 
 main().catch((error) => {

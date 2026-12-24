@@ -1,220 +1,157 @@
-# irfana.tech — portfolio
+# irfana.tech
 
-Portfolio for Irfana Dwi Fangga, fullstack developer (backend-first). Single
-page, built with Next.js 16 (App Router, Turbopack), TypeScript, and Tailwind
-CSS v4.
+The portfolio of Irfana Dwi Fangga, fullstack developer in Jakarta, in English
+at `/` and Indonesian at `/id`. Built with Next.js 16 (App Router), TypeScript
+and Tailwind CSS v4.
 
-## Highlights
-
-- **Hero** — a read-only, tabbed code editor (TypeScript / Java / Python / Go)
-  with a custom syntax highlighter. Text decrypts into place on view.
-- **Backdrop** — three blurred layers of a decorative sequence diagram that
-  drift at different speeds on scroll. Drawn once, moved with transforms; still
-  on phones and with reduced motion.
-- **Currently building** — a rotating 3D card stack of project screenshots, with
-  a detail panel beside it that always describes whichever card is in front.
-- **System deep-dives** — short technical case studies from real work (Seria,
-  RSTPOS, GM Workspace), not screenshots.
-- **Side project** — Kaseto, a local desktop app in Go and React, with its own
-  three case studies (process-tree cancellation, SSE resume, retry policy) and
-  figures counted from its repository.
-- **Tech stack** — two counter-rotating elliptical orbits of brand marks, with a
-  grouped text list underneath as the scannable version.
-- **Contact** — a compose form that delivers to the inbox through a server
-  action; no third-party form service.
-- **Theme** — light and dark. A first visit follows the OS setting; the header
-  toggle overrides it and is remembered. Both themes are held to measured
-  contrast: 4.5:1 for text and 3:1 for brand marks.
-- **Motion** — GSAP for the card stack and orbits; `motion` for
-  reveals; Lenis for smooth scrolling. Everything honours
-  `prefers-reduced-motion`.
-- **Fonts** — Geist Sans and JetBrains Mono, both served from this origin.
+- **Home page**: one full-screen panel in its own colour for each product, then
+  experience, tech stack and contact.
+- **Case studies**: a page for each technical story, at `/work/<slug>` and
+  `/id/work/<slug>`. One of them has an order you can send payment
+  notifications to.
+- **Light and dark**: follows the system until the visitor picks one.
+- **Contact form**: sends mail through a server action, with Cloudflare
+  Turnstile against spam.
 
 ## Getting started
 
-Package manager is [Bun](https://bun.sh); `bun.lock` is the committed lockfile.
+The package manager is [Bun](https://bun.sh).
 
 ```bash
 bun install
-```
-
-The contact form sends over SMTP. Create `.env.local` with your provider's
-settings (example uses Gmail with an App Password):
-
-```
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=465
-SMTP_USER=irvanadwifangga@gmail.com 
-SMTP_PASS=your-gmail-app-password
-CONTACT_RECIPIENT=irvanadwifangga@gmail.com
-```
-
-Without these variables the site still builds and runs; only the contact form
-fails.
-
-```bash
 bun run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Always spell out `bun run <script>`. Bare `bun build` does **not** run the
-`build` script — it invokes Bun's own bundler, which knows nothing about Next.js
-and will fail or emit the wrong thing.
+Always write `bun run build`. Bare `bun build` starts Bun's own bundler, which
+knows nothing about Next.js.
 
-`package.json` lists `unrs-resolver` under `trustedDependencies`. Bun blocks
-lifecycle scripts by default, and that package's `postinstall` selects the
-native binding for ESLint's import resolver. On the platforms used here it is
-belt-and-braces — Bun installs the matching `@unrs/resolver-binding-*` as an
-optional dependency and lint passes without it, verified — but the entry keeps a
-fresh install working anywhere the optional dependency is skipped instead.
+### Contact form settings
 
-## Project structure
+The site builds and runs without these; only the contact form needs them. Copy
+`.env.example` to `.env.local` and fill it in:
+
+| Variable | What it is |
+| --- | --- |
+| `SMTP_HOST`, `SMTP_PORT` | The mail server, for example `smtp.gmail.com` and `465` |
+| `SMTP_USER`, `SMTP_PASS` | Its login. Gmail needs an app password here |
+| `CONTACT_RECIPIENT` | Where the messages go |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | The public key of the Turnstile widget |
+| `TURNSTILE_SECRET_KEY` | Its secret key |
+
+For development and for Vercel previews, use Cloudflare's
+[test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/),
+which let everyone through. The live site refuses them. It needs the keys of a
+widget that lists `irfana.tech` as a hostname.
+
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY` is built into the JavaScript, so a new value
+takes effect with the next build.
+
+## Structure
 
 ```
-app/(en)/               — English root: layout, page and social card, served at /
-app/id/                 — Indonesian root: layout, page and social card, served at /id
-app/global-not-found.tsx — the 404 page for every unmatched URL, in both languages
-app/global-styles.ts    — global CSS and font imports shared by every root
-app/actions/            — server actions (contact form delivery)
-app/sitemap.ts          — sitemap.xml, both languages
-app/robots.ts           — robots.txt
-proxy.ts                — sends first-time visitors in Indonesia from / to /id
-lib/i18n/               — locales, dictionaries, date formatting, metadata
-components/             — shared UI
-components/sections/    — one file per page section
-lib/                    — site constants, content data, icon maps, snippets, hooks
+app/(en)/                 English pages: home, case studies, social cards
+app/id/                   The same in Indonesian
+app/global-not-found.tsx  The 404 page, in both languages
+app/actions/              The server action behind the contact form
+app/globals.css           Colours, type and the product panels
+assets/fonts/             The font file the social cards are drawn with
+components/               Shared parts of the pages
+components/sections/      The sections of the home page
+lib/                      Content, texts, and logic without a UI
+proxy.ts                  Sends first-time visitors in Indonesia from / to /id
+scripts/                  The checks listed below
+tests/                    Unit tests, run by Node
 ```
-
-Six components under `components/` are vendored from
-[React Bits](https://reactbits.dev) — `card-swap`, `click-spark`,
-`decrypted-text`, `line-sidebar`, `orbit-images`, `staggered-menu`. **Each one is modified**, and the
-deviations from upstream are listed in a comment at the top of the file. Do not
-replace them by copying fresh code from the site; several of the changes fix
-real bugs.
 
 ## Editing content
 
 | What | Where |
 | --- | --- |
-| Domain, name, location | `lib/site.ts` |
-| Title, tagline, description and all UI copy, in both languages | `lib/i18n/dictionaries/en.ts`, `lib/i18n/dictionaries/id.ts` |
-| Project cards & case studies (`{ en, id }` on every text field) | `lib/content.ts` |
-| Side project, its figures & case studies | `lib/content.ts` (`sideProject`) |
-| Side project screenshot (optional) | `public/project/kaseto-app.webp` |
-| Tech stack groups | `lib/tech-stack.tsx` |
-| Per-project tech marks | `lib/tech-icons.tsx` |
-| Hero code-editor snippets | `lib/code-snippets.ts` |
-| Colour tokens for both themes | `app/globals.css` |
+| Products, case studies and experience | `lib/content.ts` |
+| Tech stack | `lib/tech-stack.ts` |
+| Buttons, labels, messages, page titles and descriptions | `lib/i18n/dictionaries/en.ts` and `id.ts` |
+| Domain, name, location, profile links | `lib/site.ts` |
+| Product pictures | `public/project/`, as WebP |
+| Colours | `app/globals.css`, and `lib/tones.ts` for the social cards |
 
-`lib/site.ts` is the single source for anything that names the site. Metadata,
-canonical URL, sitemap, robots and the Open Graph image all read from it — the
-domain is deliberately not written out anywhere else. `SITE_URL` is the `www`
-host because the bare domain redirects to it.
+Structured data, the sitemap, metadata and social cards are built from these
+files, so they need no edits of their own.
 
-The structured data (JSON-LD) has nothing to edit: `components/structured-data.tsx`
-builds it from the files above.
+**A new case study** is one entry in `caseStudies` in `lib/content.ts`. Its
+pages, links, social cards and sitemap entries follow from that.
+
+**A new product** is an entry in `projects`, a `ProjectId`, a `[data-tone]`
+block in `app/globals.css`, and the same colours in `lib/tones.ts` and
+`tests/tokens.test.mjs`. The tests fail while one of them is missing, or when the
+text is too hard to read on its colour. Run `audit:layout` afterwards: a panel
+with too much text no longer fits on one screen.
 
 ## Languages
 
-The site is English at `/` and Indonesian at `/id`. Both are static pages built
-from the same components (`components/home.tsx`) with a `locale` prop.
-`app/(en)` and `app/id` are separate root layouts, so each page ships its own
-`<html lang>`, canonical URL, `hreflang` links and social card.
+`app/(en)` and `app/id` are separate root layouts, so each page has its own
+`<html lang>`, canonical address and `hreflang` links. Both use the same
+components, with a `locale` prop.
 
-- **UI copy** lives in `lib/i18n/dictionaries/en.ts` and `id.ts`.
-  - `id.ts` is typed against the English file, so a missing key fails `tsc`.
-  - `bun run test` fails on an untranslated value, unless that value is listed in `lib/i18n/same-in-both.ts`.
-- **Project, experience and case-study text** lives in `lib/content.ts`, with `{ en, id }` on each text field. Dates are `{ start, end }` values, formatted per language.
-- **Client components never import a dictionary.** They receive their strings as props, which keeps both languages out of the JavaScript bundle.
-- **`proxy.ts` runs for `/` only.**
-  - A `lang` cookie, set by the header language button, wins.
-  - Crawlers and link previews get English.
-  - Otherwise, a visitor whose Vercel IP country is `ID` is redirected to `/id`.
-  - `/id` itself is never redirected.
-- **`app/global-not-found.tsx`** answers every unmatched URL with a 404.
-  - It contains both languages and shows Indonesian for paths under `/id/`, decided before first paint.
-  - It needs `experimental.globalNotFound` in `next.config.ts`; recheck it when upgrading Next.
+- Text in `lib/content.ts` is written as `{ en, id }`. Dates are values, and are
+  formatted per language.
+- `id.ts` has the type of `en.ts`, so a missing text fails the build. A text
+  that is the same in both languages fails the tests, unless
+  `lib/i18n/same-in-both.ts` lists it.
+- Client components get their texts as props and never import a dictionary, so
+  neither language ends up in the JavaScript.
+- `proxy.ts` runs for `/` only. The cookie from the language button wins;
+  crawlers and link previews get English; anyone else in Indonesia is sent to
+  `/id`.
+- The 404 page depends on `experimental.globalNotFound` in `next.config.ts`.
+  Check it when you upgrade Next.js.
 
-After changing copy:
+## Colours and themes
+
+A block with `data-tone` sets its own background, text and muted colour. Buttons,
+links and focus rings use whatever the block around them has, so they need no
+variants. The products look the same in both themes; the page itself is light or
+dark.
+
+A small script in `<head>` sets `data-theme` on `<html>` before the first paint.
+Choosing the theme the system already has forgets the choice, so the site follows
+the system again.
+
+Use the colour names (`bg-background`, `text-muted`), never a colour value.
+`bun run check:colors` fails on a value outside the few files that need one.
+
+## Spam check
+
+Turnstile loads when a visitor first uses the form, so nobody who only reads the
+page contacts Cloudflare. It is also the only other host that the content
+security policy in `next.config.ts` allows. Anything new from another host has to
+be added there, or the browser blocks it.
+
+## Checks
 
 ```bash
 bun run test
+bun run lint
+bun run check:colors
 bun run build
 bun run check:i18n
 ```
 
-`check:i18n` fails if English copy appears on the built Indonesian page.
+`check:i18n` reads the built Indonesian pages and fails if English is left on
+them.
 
-## Theming
-
-Light and dark are two token blocks in `app/globals.css`. `:root` holds dark,
-which is also what renders without JavaScript, and `:root[data-theme="light"]`
-overrides it. An inline script from `lib/theme.ts` sets `data-theme` on
-`<html>` before first paint, from the visitor's stored choice or else their OS
-setting. Choosing the theme the OS already asks for clears the stored choice,
-so the site goes back to following the system.
-
-Rules that keep the two themes from drifting apart:
-
-- Use tokens (`bg-surface`, `text-muted`, `shadow-shadow/40`, …), never colour
-  literals. `bun run check:colors` fails on a literal outside its allowlist.
-- For a one-off per-theme value, use the `light:` or `dark:` variant.
-- Anything painted outside CSS — a canvas, WebGL, a colour GSAP tweens — reads
-  resolved values with `useThemeColors` from `lib/use-theme.ts`, which re-reads
-  them on every theme change.
-- A brand mark whose artwork fails on one theme gets a `ThemePair` in
-  `lib/tech-icons.tsx`.
-
-To prove both themes after a change:
+The next three open the built site in a real browser. Keep a server running in
+another terminal:
 
 ```bash
-bun run test
-bun run check:colors
-bun run build
 bun run start -p 3300
-bun run audit:theme
 ```
 
-The audit drives Edge headless (set `BROWSER_PATH` for another Chromium
-browser) through both themes at 1440, 1024 and 390px wide, on `/` and `/id`,
-plus the 404 page in both languages. It checks the
-contrast of every visible text element and tech mark, exercises the toggle,
-and writes a screenshot of every section to `.theme-audit/`. Text drawn over a
-canvas or image, such as the hero, cannot be judged from the DOM, so it is
-listed for manual review in `.theme-audit/report.json` rather than passed.
+| Command | What it does |
+| --- | --- |
+| `bun run audit:layout` | At window sizes from a small phone to a large screen: nothing scrolls sideways, every product fits its panel, and the menu, links, Tab key and back button end up in the right place. Also that no page loads anything from another host |
+| `bun run audit:theme` | In both themes at three widths: the contrast of every text, the theme button, and errors in the console. Puts a screenshot of every section in `.theme-audit/` |
+| `bun run perf:probe` | Measures loading, scrolling and idle cost, writes `.perf/report.json`, and fails when a first visit costs more than the limits at the top of the script. Run it on its own |
 
-## Keeping icons off the client
-
-Brand marks come from `@thesvg/react`, which stores every variant of an icon in
-one object literal and selects between them at runtime:
-
-```js
-const _variants = { default: {...}, mono: {...}, light: {...}, wordmark: {...} };
-const _v = _variants[variant] || _variants.default;
-```
-
-A bundler cannot tree-shake that, so importing a single mark pulls in all of its
-variants — the React mark alone is 75 KB. Importing them into a **client**
-component put 323 KB of unused path data into the first-load bundle.
-
-So the marks are rendered in server components and passed down as already-built
-nodes:
-
-- `components/orbit-mark.tsx` → `components/tech-orbit.tsx`
-- `components/sections/hero.tsx` → `components/code-editor.tsx`
-- `components/sections/currently-building.tsx` → `…-view.tsx`
-
-Adding `import { Something } from "@thesvg/react"` to any file marked
-`"use client"` undoes this and costs roughly 90 KB gzip. Render it in the server
-parent and pass it as a prop instead.
-
-## Build
-
-```bash
-bun run build
-bun run start
-```
-
-Every route prerenders as static content, including the sitemap, robots.txt and
-the Open Graph image.
+They use Microsoft Edge. Set `BROWSER_PATH` for another Chromium browser.

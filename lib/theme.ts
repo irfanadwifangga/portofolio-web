@@ -1,9 +1,9 @@
 /**
  * Theme state for the whole site.
  *
- * The single source of truth is the `data-theme` attribute on <html>. CSS,
- * canvases and GSAP all read it; React subscribes to it rather than keeping a
- * second copy that could disagree.
+ * The single source of truth is the `data-theme` attribute on <html>. CSS
+ * reads it, and React subscribes to it rather than keeping a second copy that
+ * could disagree.
  *
  * This file deliberately has no imports. The boot script below is built from
  * a function in it, and node's test runner loads it directly.

@@ -1,12 +1,12 @@
 /**
  * Single source of truth for anything that names the site.
  *
- * The previous domain was written out in three unrelated files (header
- * wordmark, transactional email footer, README) and they drifted the moment it
- * changed. Metadata, sitemap, robots and the OG image all read from here.
+ * The previous domain was written out in three unrelated files and they drifted
+ * the moment it changed. Metadata, sitemap, robots, the social cards and the
+ * contact form's spam check all read from here.
  *
- * Translated text (title, description, tagline) lives in the dictionaries under
- * `meta`; only values that read the same in every language stay here.
+ * Translated text lives in the dictionaries; only values that read the same in
+ * every language stay here.
  */
 
 /**
@@ -21,3 +21,14 @@ export const SITE_NAME = "Irfana Dwi Fangga";
 export const SITE_HOST = new URL(SITE_URL).host.replace(/^www\./, "");
 
 export const SITE_LOCATION = "Jakarta Barat, Indonesia";
+
+export const CONTACT_EMAIL = "hello@irfana.tech";
+
+/** Served from public/. */
+export const CV_PATH = "/Irfana-Dwi-Fangga-CV.pdf";
+
+/** The same person elsewhere. Also the `sameAs` links in the structured data. */
+export const PROFILES = [
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/irfanadwifangga" },
+  { label: "GitHub", href: "https://github.com/irfanadwifangga" }
+];

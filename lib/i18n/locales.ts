@@ -26,6 +26,11 @@ export function pathFor(locale: Locale): "/" | "/id" {
   return locale === "en" ? "/" : "/id";
 }
 
+/** A case study's address: the same slug in both languages. */
+export function workPath(locale: Locale, slug: string): string {
+  return locale === "en" ? `/work/${slug}` : `/id/work/${slug}`;
+}
+
 export function otherLocale(locale: Locale): Locale {
   return locale === "en" ? "id" : "en";
 }

@@ -1,10 +1,10 @@
 /**
- * English copy for every piece of UI text on the site.
+ * English copy for every piece of interface text on the site.
  *
  * `Dictionary` is derived from this object and id.ts must satisfy it, so a key
- * added here without an Indonesian translation is a type error. Long-form
- * content (projects, case studies, experience) lives in lib/content.ts instead,
- * with `{ en, id }` on each text field.
+ * added here without an Indonesian translation is a type error. The products,
+ * case studies and experience live in lib/content.ts instead, with `{ en, id }`
+ * on each text field.
  *
  * No `as const`: the type describes the shape, not the English wording.
  * Import-free, so tests and scripts can load it straight into Node.
@@ -14,36 +14,31 @@ export const en = {
     title: "Irfana Dwi Fangga — Fullstack Developer",
     description:
       "Fullstack developer, backend-first — payment-critical systems, real-time integrations, and REST APIs. Next.js, TypeScript, Go, Prisma.",
-    tagline: "Fullstack Developer — backend-first",
-    ogLocale: "en_US",
-    // Kept short on purpose: three chips have to fit one 1040px row at 20px mono.
-    ogSpecialties: ["Payment-critical systems", "Real-time integrations", "REST APIs"]
+    ogLocale: "en_US"
   },
+  header: {
+    label: "Main navigation",
+    place: "Fullstack developer, Jakarta"
+  },
+  /** The links to each section, and the headings of those that have one. */
   sections: {
-    top: { label: "Home", aria: "Back to the top" },
-    building: { label: "Projects", aria: "Production systems I have worked on" },
-    deepDives: { label: "Deep-dives", aria: "Engineering deep-dives" },
-    sideProject: { label: "Side project", aria: "Side project" },
-    stack: { label: "Stack", aria: "Tech stack" },
-    experience: { label: "Experience", aria: "Work experience" },
-    contact: { label: "Contact", aria: "Get in touch" }
+    projects: "Projects",
+    experience: "Experience",
+    stack: "Tech",
+    contact: "Contact"
   },
   menu: {
-    menu: "Menu",
-    close: "Close",
-    openAria: "Open menu",
-    closeAria: "Close menu",
-    header: "Main navigation header",
-    socialsTitle: "Elsewhere",
-    socialsAria: "Social links"
+    open: "Menu",
+    close: "Close"
   },
   theme: {
     unknown: "Switch color theme",
     toLight: "Switch to light theme",
     toDark: "Switch to dark theme"
   },
+  /** Names the other language, in that language. */
   language: {
-    label: "EN",
+    label: "Indonesia",
     switchLabel: "Switch to Indonesian"
   },
   toast: {
@@ -51,59 +46,46 @@ export const en = {
     dismiss: "Dismiss"
   },
   common: {
-    logoAlt: "Logo",
     newTab: "(opens in a new tab)",
-    backToTop: "Back to top"
+    downloadCv: "Download CV"
   },
   hero: {
     role: "Fullstack Developer",
-    lead: "I build the parts of a product most people never see — payment flows that can't double-charge, real-time bridges that can't drop a message, APIs that hold up under concurrent writes. Now a Functional Consultant at PT Megatama Inti Solusi, and still freelancing on Seria and GM Workspace.",
-    primaryCta: "See the systems",
-    secondaryCta: "Get in touch",
-    location: "Jakarta Barat, Indonesia · building since Aug 2023",
-    downloadCv: "Download CV",
-    editorTabs: "Profile in each language"
+    lead: "I build stores, payroll and point-of-sale systems whose numbers add up. Backend is my focus.",
+    contact: "Get in touch"
   },
-  building: {
-    title: "Production systems",
-    description: "Two still in active work, one built during my internship. All backend-first.",
-    showing: "Showing {name}, {index} of {total}",
-    imageAlt: "{name} — {role}"
+  caseStudy: {
+    problem: "The problem",
+    approach: "How I solved it",
+    result: "The result",
+    about: "About the project",
+    stack: "Tech",
+    next: "Next: {title}",
+    writeMessage: "Write a message",
+    card: "Case study by {name}"
   },
-  deepDives: {
-    title: "System deep-dives",
-    description: "Not screenshots — the actual problems, and how they got solved."
-  },
-  sideProject: {
-    title: "Side project",
-    description: "Built on my own time, held to the same standard as client work.",
-    imageAlt: "{name} desktop app, showing the conversion screen and its job queue",
-    visitWebsite: "Visit website",
-    viewSource: "View source on GitHub"
-  },
-  stack: {
-    title: "Tech stack",
-    caption: "{tools} tools · {categories} categories",
-    learning: "Learning",
-    currentlyLearning: "Currently learning"
-  },
-  experience: {
-    title: "Experience"
+  simulation: {
+    title: "Try sending it again and again",
+    lead: "This simulates one order in your browser, not the real system. Send the notification as often as you like.",
+    received: "Notifications received",
+    given: "Items given",
+    log: "What happened to the last notifications",
+    empty: "Nothing yet. Send the first notification.",
+    granted: "Notification {n} is genuine, item given",
+    stopped: "Notification {n} stopped, already PAID",
+    rejected: "Notification {n} rejected, the signature does not match",
+    send: "Send a payment notification",
+    sendFake: "Send a fake one",
+    newOrder: "Start a new order"
   },
   contact: {
     title: "Let's talk",
-    description:
-      "Jakarta Barat, Indonesia. Open to remote freelance work, backend-first.",
-    available: "Open to freelance work",
+    lead: "I'm based in West Jakarta and open to remote freelance work, backend first.",
     form: {
-      title: "New Message",
-      from: "From",
+      name: "Full name",
       email: "Email",
       subject: "Subject",
-      namePlaceholder: "Your name",
-      emailPlaceholder: "your@email.com",
-      subjectPlaceholder: "What's on your mind?",
-      bodyPlaceholder: "Write your message here...",
+      body: "Message",
       errors: {
         nameRequired: "Name is required",
         emailRequired: "Email is required",
@@ -113,15 +95,11 @@ export const en = {
       },
       sending: "Sending...",
       sent: "Sent!",
-      send: "Send Message",
-      shortcut: "Ctrl + Enter",
+      send: "Send message",
+      shortcut: "or press Ctrl + Enter",
       unexpected: "Something went wrong. Please try again.",
-      captchaError: "Spam protection could not load. Please refresh and try again.",
-      recaptchaLead: "This site is protected by reCAPTCHA and the Google",
-      recaptchaPrivacy: "Privacy Policy",
-      recaptchaAnd: "and",
-      recaptchaTerms: "Terms of Service",
-      recaptchaTrail: "apply."
+      captchaError: "The spam check did not load. Try again, or send an email instead.",
+      captchaClick: "One more step: tick the box above the button, then send again."
     },
     server: {
       nameRequired: "Name is required.",
@@ -133,14 +111,11 @@ export const en = {
       bodyRequired: "Message is required.",
       bodyTooLong: "Message is too long (max 5 000 chars).",
       notConfigured: "Mail service is not configured.",
-      captchaFailed: "Spam check failed. Please refresh the page and try again.",
+      captchaFailed: "The spam check failed. Try again, or send an email instead.",
       rateLimited: "You've sent a message recently. Please wait a minute.",
       sent: "Message sent! I'll get back to you soon.",
       failed: "Failed to send message. Please try again later."
     }
-  },
-  footer: {
-    builtWith: "Built with Next.js, Tailwind CSS & GSAP"
   },
   notFound: {
     title: "Page not found — Irfana Dwi Fangga",

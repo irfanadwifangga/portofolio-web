@@ -1,17 +1,14 @@
-import { getDictionary } from "@/lib/i18n";
-import type { Locale } from "@/lib/i18n/locales";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_HOST, SITE_NAME } from "@/lib/site";
 
-export function Footer({ locale }: { locale: Locale }) {
-  const t = getDictionary(locale).footer;
-
+/** The last line of a page. It continues the black closing section above it. */
+export function Footer() {
   return (
-    <footer className="border-t border-border py-8">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-6 font-mono text-xs text-muted-2 sm:flex-row">
+    <footer data-tone="closing">
+      <div className="wrap flex h-footer items-end justify-between pb-8 text-muted max-sm:flex-col max-sm:items-start max-sm:justify-end">
         <span>
           © {new Date().getFullYear()} {SITE_NAME}
         </span>
-        <span>{t.builtWith}</span>
+        <span>{SITE_HOST}</span>
       </div>
     </footer>
   );

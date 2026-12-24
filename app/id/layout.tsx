@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import "../global-styles";
+import "../globals.css";
 import { SiteDocument } from "@/components/site-document";
 import { buildMetadata } from "@/lib/i18n/metadata";
 

@@ -10,23 +10,10 @@ import { pathToFileURL } from "node:url";
 export const ALLOWLIST = new Set([
   // the tokens themselves
   "app/globals.css",
-  // rendered outside the page theme
+  // the social cards and the email are drawn without the page's stylesheet
+  "lib/tones.ts",
   "lib/og.tsx",
-  "app/actions/send-email.ts",
-  // the editor's window-control dots keep their macOS colours in both themes
-  "components/code-editor.tsx",
-  // brand marks carry their own brand colours
-  "lib/tech-icons.tsx",
-  "lib/yt-dlp-mark.tsx",
-  // vendored React Bits: literals are upstream defaults; call sites stay guarded
-  "components/card-swap.tsx",
-  "components/click-spark.tsx",
-  "components/decrypted-text.tsx",
-  "components/line-sidebar.tsx",
-  "components/orbit-images.tsx",
-  "components/shape-grid.tsx",
-  "components/shuffle.tsx",
-  "components/staggered-menu.tsx"
+  "app/actions/send-email.ts"
 ]);
 
 // Windows path separator, spelled without an escape sequence.

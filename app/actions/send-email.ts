@@ -7,6 +7,12 @@ import { escapeHtml } from "@/lib/escape-html";
 import { getDictionary } from "@/lib/i18n";
 import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/locales";
 import { SITE_HOST } from "@/lib/site";
+import {
+  refuseReason,
+  TURNSTILE_ACTION,
+  type TurnstileReply,
+  type TurnstileRules
+} from "@/lib/turnstile-verdict";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -18,61 +24,41 @@ interface SendEmailResult {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  reCAPTCHA v3 verification                                                 */
+/*  Spam check: Cloudflare Turnstile                                          */
 /* -------------------------------------------------------------------------- */
 
-const RECAPTCHA_VERIFY_URL = "https://www.google.com/recaptcha/api/siteverify";
-const RECAPTCHA_SCORE_THRESHOLD = 0.5;
-const ALLOWED_HOSTS = new Set([SITE_HOST, `www.${SITE_HOST}`]);
+const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+/** Cloudflare answers well within a second, and the visitor is waiting. */
+const VERIFY_TIMEOUT_MS = 5_000;
 
-interface RecaptchaResponse {
-  success: boolean;
-  score?: number;
-  action?: string;
-  hostname?: string;
-  "error-codes"?: string[];
-}
+const isDevelopment = process.env.NODE_ENV === "development";
 
-async function verifyRecaptcha(token: string): Promise<{ ok: boolean; reason?: string }> {
-  const secret = process.env.RECAPTCHA_SECRET_KEY;
+const RULES: TurnstileRules = {
+  hosts: new Set([SITE_HOST, `www.${SITE_HOST}`, ...(isDevelopment ? ["localhost", "127.0.0.1"] : [])]),
+  action: TURNSTILE_ACTION,
+  // Cloudflare's test keys let everyone through, so the live site refuses them.
+  allowTestKeys: isDevelopment || process.env.VERCEL_ENV === "preview"
+};
+
+async function passesSpamCheck(token: string): Promise<boolean> {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
   if (!secret) {
-    console.error("[recaptcha] Missing RECAPTCHA_SECRET_KEY");
-    return { ok: false, reason: "not-configured" };
+    console.error("[turnstile] Missing TURNSTILE_SECRET_KEY");
+    return false;
   }
 
   try {
-    const res = await fetch(RECAPTCHA_VERIFY_URL, {
+    const response = await fetch(VERIFY_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ secret, response: token }),
+      signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS)
     });
-    const data: RecaptchaResponse = await res.json();
-
-    if (!data.success) {
-      console.warn("[recaptcha] Verification failed:", data["error-codes"]);
-      return { ok: false, reason: "verification-failed" };
-    }
-    if (data.action !== "contact") {
-      console.warn("[recaptcha] Unexpected action:", data.action);
-      return { ok: false, reason: "wrong-action" };
-    }
-    if (data.score != null && data.score < RECAPTCHA_SCORE_THRESHOLD) {
-      console.warn("[recaptcha] Low score:", data.score);
-      return { ok: false, reason: "low-score" };
-    }
-    const isDevLocal =
-      process.env.NODE_ENV === "development" &&
-      (data.hostname === "localhost" || data.hostname === "127.0.0.1");
-
-    if (data.hostname && !ALLOWED_HOSTS.has(data.hostname) && !isDevLocal) {
-      console.warn("[recaptcha] Unexpected hostname:", data.hostname);
-      return { ok: false, reason: "wrong-hostname" };
-    }
-
-    return { ok: true };
+    const reason = refuseReason((await response.json()) as TurnstileReply, RULES);
+    if (reason) console.warn(`[turnstile] Refused: ${reason}`);
+    return reason === null;
   } catch (err) {
-    console.error("[recaptcha] Network error:", err);
-    return { ok: false, reason: "network-error" };
+    console.error("[turnstile] Network error:", err);
+    return false;
   }
 }
 
@@ -128,7 +114,7 @@ function createTransport() {
 export async function sendEmail(
   locale: string,
   payload: ContactPayload,
-  recaptchaToken?: string,
+  spamCheckToken: string,
   honeypot?: string
 ): Promise<SendEmailResult> {
   const lang = isLocale(locale) ? locale : DEFAULT_LOCALE;
@@ -145,12 +131,8 @@ export async function sendEmail(
     return { ok: false, message: t.notConfigured };
   }
 
-  /* --- reCAPTCHA --- */
-  if (!recaptchaToken) {
-    return { ok: false, message: t.captchaFailed };
-  }
-  const captcha = await verifyRecaptcha(recaptchaToken);
-  if (!captcha.ok) {
+  /* --- spam check --- */
+  if (!spamCheckToken || !(await passesSpamCheck(spamCheckToken))) {
     return { ok: false, message: t.captchaFailed };
   }
 

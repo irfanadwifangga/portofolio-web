@@ -8,9 +8,7 @@
 export const SAME_IN_BOTH = new Set([
   "Irfana Dwi Fangga — Fullstack Developer",
   "Fullstack Developer",
+  "Fullstack developer, Jakarta",
   "Menu",
-  "Email",
-  "Ctrl + Enter",
-  "Logo",
-  "{name} — {role}"
+  "Email"
 ]);

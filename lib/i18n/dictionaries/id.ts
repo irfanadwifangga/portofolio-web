@@ -10,27 +10,21 @@ export const id: Dictionary = {
     title: "Irfana Dwi Fangga — Fullstack Developer",
     description:
       "Fullstack developer dengan fokus backend — sistem pembayaran yang kritis, integrasi real-time, dan REST API. Next.js, TypeScript, Go, Prisma.",
-    tagline: "Fullstack Developer — fokus backend",
-    ogLocale: "id_ID",
-    ogSpecialties: ["Sistem pembayaran kritis", "Integrasi real-time", "REST API"]
+    ogLocale: "id_ID"
+  },
+  header: {
+    label: "Navigasi utama",
+    place: "Fullstack developer, Jakarta"
   },
   sections: {
-    top: { label: "Beranda", aria: "Kembali ke atas" },
-    building: { label: "Proyek", aria: "Sistem produksi yang pernah saya kerjakan" },
-    deepDives: { label: "Bedah sistem", aria: "Bedah sistem secara teknis" },
-    sideProject: { label: "Proyek pribadi", aria: "Proyek pribadi" },
-    stack: { label: "Teknologi", aria: "Teknologi yang saya pakai" },
-    experience: { label: "Pengalaman", aria: "Pengalaman kerja" },
-    contact: { label: "Kontak", aria: "Hubungi saya" }
+    projects: "Proyek",
+    experience: "Pengalaman",
+    stack: "Teknologi",
+    contact: "Kontak"
   },
   menu: {
-    menu: "Menu",
-    close: "Tutup",
-    openAria: "Buka menu",
-    closeAria: "Tutup menu",
-    header: "Header navigasi utama",
-    socialsTitle: "Di tempat lain",
-    socialsAria: "Tautan media sosial"
+    open: "Menu",
+    close: "Tutup"
   },
   theme: {
     unknown: "Ganti tema warna",
@@ -38,7 +32,7 @@ export const id: Dictionary = {
     toDark: "Ganti ke tema gelap"
   },
   language: {
-    label: "ID",
+    label: "English",
     switchLabel: "Ganti ke bahasa Inggris"
   },
   toast: {
@@ -46,59 +40,46 @@ export const id: Dictionary = {
     dismiss: "Tutup notifikasi"
   },
   common: {
-    logoAlt: "Logo",
     newTab: "(terbuka di tab baru)",
-    backToTop: "Kembali ke atas"
+    downloadCv: "Unduh CV"
   },
   hero: {
     role: "Fullstack Developer",
-    lead: "Saya membangun bagian produk yang jarang terlihat — alur pembayaran yang tidak bisa menagih dua kali, jembatan real-time yang tidak kehilangan pesan, dan API yang tetap kokoh saat menerima banyak tulisan bersamaan. Sekarang Functional Consultant di PT Megatama Inti Solusi, sambil tetap freelance untuk Seria dan GM Workspace.",
-    primaryCta: "Lihat sistemnya",
-    secondaryCta: "Hubungi saya",
-    location: "Jakarta Barat, Indonesia · membangun sejak Agu 2023",
-    downloadCv: "Unduh CV",
-    editorTabs: "Profil dalam setiap bahasa"
+    lead: "Saya membangun toko, sistem penggajian, dan kasir yang hitungannya tidak meleset. Fokus saya di backend.",
+    contact: "Hubungi saya"
   },
-  building: {
-    title: "Sistem produksi",
-    description: "Dua masih aktif dikerjakan, satu dibangun saat magang. Semuanya berfokus pada backend.",
-    showing: "Menampilkan {name}, {index} dari {total}",
-    imageAlt: "{name} — {role}"
+  caseStudy: {
+    problem: "Masalahnya",
+    approach: "Cara saya menyelesaikannya",
+    result: "Hasilnya",
+    about: "Tentang proyeknya",
+    stack: "Teknologi",
+    next: "Berikutnya: {title}",
+    writeMessage: "Tulis pesan",
+    card: "Studi kasus oleh {name}"
   },
-  deepDives: {
-    title: "Bedah sistem",
-    description: "Bukan sekadar tangkapan layar — masalah yang sebenarnya, dan cara menyelesaikannya."
-  },
-  sideProject: {
-    title: "Proyek pribadi",
-    description: "Dibangun di waktu luang, dengan standar yang sama seperti pekerjaan klien.",
-    imageAlt: "Aplikasi desktop {name}, menampilkan layar konversi dan antrean job-nya",
-    visitWebsite: "Kunjungi situs web",
-    viewSource: "Lihat kode sumber di GitHub"
-  },
-  stack: {
-    title: "Teknologi",
-    caption: "{tools} teknologi · {categories} kategori",
-    learning: "Sedang dipelajari",
-    currentlyLearning: "Sedang dipelajari"
-  },
-  experience: {
-    title: "Pengalaman"
+  simulation: {
+    title: "Coba kirim berkali-kali",
+    lead: "Ini simulasi satu pesanan di browser, bukan sistem aslinya. Notifikasinya boleh dikirim sesering apa pun.",
+    received: "Notifikasi masuk",
+    given: "Item diberikan",
+    log: "Yang terjadi pada notifikasi terakhir",
+    empty: "Belum ada. Kirim notifikasi pertama.",
+    granted: "Notifikasi {n} sah, item diberikan",
+    stopped: "Notifikasi {n} dihentikan, sudah PAID",
+    rejected: "Notifikasi {n} ditolak, signature tidak cocok",
+    send: "Kirim notifikasi bayar",
+    sendFake: "Kirim yang palsu",
+    newOrder: "Mulai pesanan baru"
   },
   contact: {
     title: "Mari ngobrol",
-    description:
-      "Jakarta Barat, Indonesia. Terbuka untuk proyek freelance remote, dengan fokus backend.",
-    available: "Terbuka untuk proyek freelance",
+    lead: "Saya di Jakarta Barat dan terbuka untuk proyek freelance remote, dengan fokus backend.",
     form: {
-      title: "Pesan Baru",
-      from: "Dari",
+      name: "Nama lengkap",
       email: "Email",
       subject: "Subjek",
-      namePlaceholder: "Nama lengkap",
-      emailPlaceholder: "nama@email.com",
-      subjectPlaceholder: "Mau membahas apa?",
-      bodyPlaceholder: "Tulis pesan di sini...",
+      body: "Pesan",
       errors: {
         nameRequired: "Nama wajib diisi",
         emailRequired: "Email wajib diisi",
@@ -108,15 +89,11 @@ export const id: Dictionary = {
       },
       sending: "Mengirim...",
       sent: "Terkirim!",
-      send: "Kirim Pesan",
-      shortcut: "Ctrl + Enter",
+      send: "Kirim pesan",
+      shortcut: "atau tekan Ctrl + Enter",
       unexpected: "Terjadi kesalahan. Silakan coba lagi.",
-      captchaError: "Perlindungan spam gagal dimuat. Muat ulang halaman dan coba lagi.",
-      recaptchaLead: "Situs ini dilindungi oleh reCAPTCHA dan",
-      recaptchaPrivacy: "Kebijakan Privasi",
-      recaptchaAnd: "serta",
-      recaptchaTerms: "Ketentuan Layanan",
-      recaptchaTrail: "Google berlaku."
+      captchaError: "Pemeriksaan spam gagal dimuat. Coba lagi, atau kirim lewat email.",
+      captchaClick: "Satu langkah lagi: centang kotak di atas tombol, lalu kirim lagi."
     },
     server: {
       nameRequired: "Nama wajib diisi.",
@@ -128,14 +105,11 @@ export const id: Dictionary = {
       bodyRequired: "Pesan wajib diisi.",
       bodyTooLong: "Pesan terlalu panjang (maks. 5.000 karakter).",
       notConfigured: "Layanan email belum dikonfigurasi.",
-      captchaFailed: "Pemeriksaan spam gagal. Muat ulang halaman dan coba lagi.",
+      captchaFailed: "Pemeriksaan spam gagal. Coba lagi, atau kirim lewat email.",
       rateLimited: "Pesan baru saja terkirim. Tunggu sekitar satu menit sebelum mengirim lagi.",
       sent: "Pesan terkirim! Saya akan segera membalas.",
       failed: "Gagal mengirim pesan. Silakan coba lagi nanti."
     }
-  },
-  footer: {
-    builtWith: "Dibuat dengan Next.js, Tailwind CSS & GSAP"
   },
   notFound: {
     title: "Halaman tidak ditemukan — Irfana Dwi Fangga",

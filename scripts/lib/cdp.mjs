@@ -1,5 +1,4 @@
-// Minimal Chrome DevTools Protocol client for local measurement scripts.
-// scripts/theme-audit.mjs predates this and keeps its own copy.
+// Minimal Chrome DevTools Protocol client for the scripts that need a browser.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -63,10 +62,59 @@ export async function connect(url) {
   return { send, on, once, evaluate };
 }
 
+/** The source of an in-page function, called with these arguments. */
+export const call = (fn, ...args) =>
+  `(${fn.toString()})(${args.map((arg) => JSON.stringify(arg)).join(",")})`;
+
+export const resize = (page, { width, height, mobile = false }) =>
+  page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
+
+/** Whether React has taken over the page. Every page has a theme button. */
+function isReady() {
+  const button = document.querySelector("[data-theme-toggle]");
+  return (
+    document.readyState === "complete" &&
+    button !== null &&
+    Object.keys(button).some((key) => key.startsWith("__reactProps"))
+  );
+}
+
+/** Opens an address and waits until the page can be used. */
+export async function visit(page, url) {
+  // From a blank page, so an address that only differs in its #hash still loads.
+  await page.send("Page.navigate", { url: "about:blank" });
+  await page.send("Page.navigate", { url });
+  const started = Date.now();
+  // Asking fails for a moment while one document replaces the other.
+  while (!(await page.evaluate(call(isReady)).catch(() => false))) {
+    if (Date.now() - started > 30000) throw new Error(`${url} did not become ready`);
+    await sleep(25);
+  }
+  await page.evaluate("document.fonts.ready.then(() => true)");
+  await sleep(150); // effects
+}
+
 /**
- * Starts headless Edge with its GPU enabled. Software rendering makes the
- * WebGL hero starve the main thread and would distort every timing measured.
- * Returns the first page's DevTools URL and a close() that cleans up.
+ * Works through the jobs in several windows side by side. A window takes the
+ * next job when it is done with one, so put the longest first.
+ */
+export async function inWindows(browser, count, jobs, prepare) {
+  const queue = [...jobs];
+  await Promise.all(
+    Array.from({ length: count }, async () => {
+      const page = await connect(await browser.openPage());
+      await page.send("Page.enable");
+      await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+      await prepare(page);
+      for (let job; (job = queue.shift()); ) await job(page);
+    })
+  );
+}
+
+/**
+ * Starts a headless browser with its GPU enabled, because software rendering
+ * would distort every timing measured. Returns the first page's DevTools URL,
+ * openPage() for more of them, and a close() that cleans up.
  */
 export async function launch(prefix = "cdp-") {
   if (!existsSync(BROWSER)) {
@@ -103,13 +151,24 @@ export async function launch(prefix = "cdp-") {
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const page = targets.find((target) => target.type === "page");
 
+  const control = await connect(version.webSocketDebuggerUrl);
+
+  /**
+   * In a window of its own, because a tab in the background stops painting, and
+   * with its own storage, so pages side by side do not share a theme.
+   */
+  const openPage = async () => {
+    const { browserContextId } = await control.send("Target.createBrowserContext");
+    const { targetId } = await control.send("Target.createTarget", {
+      url: "about:blank",
+      newWindow: true,
+      browserContextId
+    });
+    return `ws://127.0.0.1:${port}/devtools/page/${targetId}`;
+  };
+
   const close = async () => {
-    try {
-      const control = await connect(version.webSocketDebuggerUrl);
-      control.send("Browser.close").catch(() => {});
-    } catch {
-      // the browser may already be gone
-    }
+    control.send("Browser.close").catch(() => {}); // it may already be gone
     await sleep(1000);
     if (proc.exitCode === null) proc.kill();
     try {
@@ -119,5 +178,5 @@ export async function launch(prefix = "cdp-") {
     }
   };
 
-  return { pageUrl: page.webSocketDebuggerUrl, close };
+  return { pageUrl: page.webSocketDebuggerUrl, openPage, close };
 }

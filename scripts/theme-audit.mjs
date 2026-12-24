@@ -1,496 +1,203 @@
 // Browser audit for the light and dark themes.
 //
-// Drives a Chromium browser (Edge by default) over the DevTools Protocol using
-// Node's built-in fetch and WebSocket, so it needs no dependencies. It checks
-// text contrast and brand-mark contrast in both themes at three widths,
-// screenshots every section, the header and the open menu, and exercises the
-// theme toggle's behaviour.
+// On the home page, two case studies and the 404 page, in both themes and
+// languages and at three widths, it checks the contrast of every text and that
+// the console stays empty. It also checks that the theme button does what it
+// should, and takes a screenshot of every section to look at.
 //
-// Usage:
-//   bun run build && bun run start -p 3300      (leave running)
-//   bun run audit:theme [url]                   (default http://localhost:3300)
-//
-// Output: .theme-audit/report.json and .theme-audit/<theme>-<width>-<name>.png.
-// Exits 1 on any contrast, mark, behaviour or console failure. Text drawn over
-// a canvas, image or video cannot be judged from the DOM, so it is listed for
-// manual review in the report and never counted as a pass.
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+// Usage: bun run build && bun run start -p 3300    (second terminal)
+//        bun run audit:theme [baseUrl]
+// Output: .theme-audit/report.json and .theme-audit/<theme>-<width>-<page>-<part>.png.
+// Exits 1 on any failure.
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { inflateSync } from "node:zlib";
+import { call, inWindows, launch, resize, sleep, visit } from "./lib/cdp.mjs";
 import { composite, contrast } from "./lib/contrast.mjs";
 
-const TARGET = process.argv[2] ?? "http://localhost:3300";
+const BASE = process.argv[2] ?? "http://localhost:3300";
 const OUT = ".theme-audit";
-const BROWSER =
-  process.env.BROWSER_PATH ?? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const SECTIONS = ["top", "building", "deep-dives", "side-project", "stack", "experience", "contact"];
-const VIEWPORTS = [
-  { width: 1440, height: 900, mobile: false },
-  { width: 1024, height: 800, mobile: false },
+const THEMES = ["dark", "light"];
+const DESKTOP = { width: 1440, height: 900 };
+const SIZES = [
+  DESKTOP,
+  { width: 768, height: 1024, mobile: true },
   { width: 390, height: 844, mobile: true }
 ];
-const THEMES = ["dark", "light"];
+const PAGES = [
+  { name: "home-en", path: "/", home: true },
+  { name: "home-id", path: "/id", home: true },
+  // The one with the simulation, and one with white text on its colour.
+  { name: "payments-en", path: "/work/seria-payments" },
+  { name: "payroll-id", path: "/id/work/gm-workspace-payroll" },
+  { name: "404-en", path: "/nope", missing: "en" },
+  { name: "404-id", path: "/id/nope", missing: "id" }
+];
+const PARTS = ["seria", "seria-store", "gm-workspace", "rstpos", "kaseto", "experience", "stack", "contact"];
+
 const TEXT_MIN = 4.5;
 const LARGE_TEXT_MIN = 3;
-const MARK_MIN = 3;
-// Owner decision: Django keeps its brand green (#44b78b, about 2.5:1 on the
-// light page) rather than a darker stand-in.
-const MARK_EXEMPT = new Set(["Django REST Framework", "Django REST"]);
-// Found by attribute: the aria-label is translated on /id.
-const TOGGLE = "[data-theme-toggle]";
-// Vercel Web Analytics serves its script only on Vercel deployments. Locally it
-// 404s on every page load in either theme, so it is not a finding here.
-const IGNORED_CONSOLE = [/\/_vercel\/insights\//];
-// The home page in each language. English keeps its unsuffixed screenshot names.
-const PAGES = [
-  { path: "/", suffix: "" },
-  { path: "/id", suffix: "-id" }
-];
-// The 404 page answers with status 404 on purpose, and the browser logs that
-// as a failed resource; ignored only while these pages load.
-const NOT_FOUND_PAGES = [
-  { path: "/nope", locale: "en" },
-  { path: "/id/nope", locale: "id" }
-];
-let expectNotFound = false;
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const MENU_BUTTON = "button[data-section-menu]";
+const MENU = "nav[data-section-menu]";
 
-/* ----------------------------- DevTools Protocol ----------------------------- */
+/** More windows than this start to wait for each other. */
+const WINDOWS = 6;
 
-async function connect(url) {
-  const socket = new WebSocket(url);
-  await new Promise((resolve, reject) => {
-    socket.addEventListener("open", resolve, { once: true });
-    socket.addEventListener("error", reject, { once: true });
-  });
-  let nextId = 0;
-  const pending = new Map();
-  const listeners = new Map();
-  socket.addEventListener("message", (event) => {
-    const message = JSON.parse(event.data);
-    if (message.id !== undefined) {
-      const entry = pending.get(message.id);
-      pending.delete(message.id);
-      if (!entry) return;
-      if (message.error) entry.reject(new Error(`${entry.method}: ${message.error.message}`));
-      else entry.resolve(message.result);
-      return;
-    }
-    for (const listener of listeners.get(message.method) ?? []) listener(message.params);
-  });
-  const send = (method, params = {}) =>
-    new Promise((resolve, reject) => {
-      const id = ++nextId;
-      pending.set(id, { resolve, reject, method });
-      socket.send(JSON.stringify({ id, method, params }));
-    });
-  const off = (method, listener) =>
-    listeners.set(method, (listeners.get(method) ?? []).filter((l) => l !== listener));
-  const on = (method, listener) => listeners.set(method, [...(listeners.get(method) ?? []), listener]);
-  const once = (method, timeout = 30000) =>
-    new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        off(method, listener);
-        reject(new Error(`timed out waiting for ${method}`));
-      }, timeout);
-      const listener = (params) => {
-        clearTimeout(timer);
-        off(method, listener);
-        resolve(params);
-      };
-      on(method, listener);
-    });
-  const evaluate = async (expression) => {
-    const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-    if (result.exceptionDetails) {
-      throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
-    }
-    return result.result.value;
-  };
-  return { send, on, once, evaluate };
-}
-
-async function launch() {
-  if (!existsSync(BROWSER)) {
-    throw new Error(`No browser at ${BROWSER}. Set BROWSER_PATH to a Chromium-based browser.`);
-  }
-  const profile = mkdtempSync(join(tmpdir(), "theme-audit-"));
-  const proc = spawn(
-    BROWSER,
-    [
-      "--headless=new",
-      "--no-first-run",
-      "--no-default-browser-check",
-      "--hide-scrollbars",
-      `--user-data-dir=${profile}`,
-      "--remote-debugging-port=0",
-      "about:blank"
-    ],
-    { stdio: "ignore" }
-  );
-  let port = "";
-  for (let attempt = 0; attempt < 80 && !port; attempt++) {
-    try {
-      port = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0].trim();
-    } catch {
-      // not written yet
-    }
-    if (!port) await sleep(250);
-  }
-  if (!port) {
-    proc.kill();
-    throw new Error("the browser never opened a DevTools port");
-  }
-  const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-  const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  const page = targets.find((target) => target.type === "page");
-  return { proc, profile, browserUrl: version.webSocketDebuggerUrl, pageUrl: page.webSocketDebuggerUrl };
-}
-
-async function load(page, url) {
-  const loaded = page.once("Page.loadEventFired");
-  await page.send("Page.navigate", { url });
-  await loaded;
-  await sleep(2500); // hydration, fonts and the first reveals
-}
-
-/* ---------------------------------- Images ---------------------------------- */
-
-/** Minimal PNG decoder for the 8-bit RGB/RGBA screenshots Chromium produces. */
-function decodePng(buffer) {
-  let offset = 8;
-  let width = 0;
-  let height = 0;
-  let channels = 0;
-  const idat = [];
-  while (offset < buffer.length) {
-    const length = buffer.readUInt32BE(offset);
-    const type = buffer.toString("ascii", offset + 4, offset + 8);
-    const data = buffer.subarray(offset + 8, offset + 8 + length);
-    if (type === "IHDR") {
-      width = data.readUInt32BE(0);
-      height = data.readUInt32BE(4);
-      if (data[8] !== 8 || data[12] !== 0) throw new Error("unsupported PNG (bit depth or interlace)");
-      channels = data[9] === 6 ? 4 : data[9] === 2 ? 3 : 0;
-      if (!channels) throw new Error(`unsupported PNG colour type ${data[9]}`);
-    } else if (type === "IDAT") {
-      idat.push(data);
-    } else if (type === "IEND") {
-      break;
-    }
-    offset += 12 + length;
-  }
-  const raw = inflateSync(Buffer.concat(idat));
-  const stride = width * channels;
-  const pixels = Buffer.alloc(height * stride);
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)];
-    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-    for (let x = 0; x < stride; x++) {
-      const left = x >= channels ? pixels[y * stride + x - channels] : 0;
-      const up = y > 0 ? pixels[(y - 1) * stride + x] : 0;
-      const upLeft = y > 0 && x >= channels ? pixels[(y - 1) * stride + x - channels] : 0;
-      let value = line[x];
-      if (filter === 1) value += left;
-      else if (filter === 2) value += up;
-      else if (filter === 3) value += (left + up) >> 1;
-      else if (filter === 4) {
-        const p = left + up - upLeft;
-        const pa = Math.abs(p - left);
-        const pb = Math.abs(p - up);
-        const pc = Math.abs(p - upLeft);
-        value += pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
-      }
-      pixels[y * stride + x] = value & 255;
-    }
-  }
-  return { width, height, channels, pixels };
-}
-
-async function capture(page, clip, { beyond = false } = {}) {
-  const shot = await page.send("Page.captureScreenshot", {
-    format: "png",
-    captureBeyondViewport: beyond,
-    clip: { ...clip, scale: 1 }
-  });
-  return Buffer.from(shot.data, "base64");
-}
-
-function markRatio(png, box, mark) {
-  const pad = 4;
-  const clamp = (value, max) => Math.max(0, Math.min(max, value));
-  const left = clamp(Math.round(mark.x - box.x) - pad, png.width - 1);
-  const top = clamp(Math.round(mark.y - box.y) - pad, png.height - 1);
-  const right = clamp(Math.round(mark.x - box.x + mark.width) + pad, png.width - 1);
-  const bottom = clamp(Math.round(mark.y - box.y + mark.height) + pad, png.height - 1);
-  const pixel = (x, y) => {
-    const i = (y * png.width + x) * png.channels;
-    return [png.pixels[i], png.pixels[i + 1], png.pixels[i + 2], 1];
-  };
-  const ring = [];
-  for (let x = left; x <= right; x++) ring.push(pixel(x, top), pixel(x, bottom));
-  for (let y = top; y <= bottom; y++) ring.push(pixel(left, y), pixel(right, y));
-  const median = (channel) => ring.map((p) => p[channel]).sort((a, b) => a - b)[ring.length >> 1];
-  const background = [median(0), median(1), median(2), 1];
-  const ratios = [];
-  for (let y = top + pad; y <= bottom - pad; y++) {
-    for (let x = left + pad; x <= right - pad; x++) ratios.push(contrast(pixel(x, y), background));
-  }
-  ratios.sort((a, b) => b - a);
-  return ratios[Math.min(15, ratios.length - 1)] ?? 1;
-}
+const report = { target: BASE, textsChecked: 0, screenshots: 0, contrast: [], behaviour: [], console: [] };
+const check = (name, pass, detail) => report.behaviour.push({ name, pass: Boolean(pass), detail });
 
 /* ------------------------------ In-page functions ------------------------------ */
 
-function marksIn(selector) {
-  const region = document.querySelector(selector);
-  if (!region) return [];
-  const opacityOf = (el) => {
-    let opacity = 1;
-    for (let node = el; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
-    return opacity;
-  };
-  return [...region.querySelectorAll("[data-tech-mark]")]
-    .map((el) => ({ el, rect: el.getBoundingClientRect() }))
-    .filter(
-      ({ el, rect }) =>
-        rect.width > 1 &&
-        rect.height > 1 &&
-        rect.right > 0 &&
-        rect.left < innerWidth &&
-        getComputedStyle(el).visibility !== "hidden" &&
-        opacityOf(el) > 0.05
-    )
-    .map(({ el, rect }) => ({
-      label: el.getAttribute("data-tech-mark"),
-      x: rect.left + scrollX,
-      y: rect.top + scrollY,
-      width: rect.width,
-      height: rect.height
-    }));
-}
-
+/** Every visible text in a part of the page, with its colour and what is behind it. */
 function textsIn(selector) {
-  const region = document.querySelector(selector);
-  if (!region) return null;
   const canvas = document.createElement("canvas");
   canvas.width = 1;
   canvas.height = 1;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   const rgba = (css) => {
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = "transparent";
-    ctx.fillStyle = css;
-    ctx.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = css;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
     return [r, g, b, a / 255];
   };
-  const media = [...document.querySelectorAll("canvas, img, video")]
-    .filter((el) => getComputedStyle(el).position !== "fixed")
-    .map((el) => ({ el, rect: el.getBoundingClientRect() }))
-    .filter(({ rect }) => rect.width > 1 && rect.height > 1);
-  const overMedia = (el, cx, cy) =>
-    media.some(({ el: item, rect }) => {
-      if (cx < rect.left || cx > rect.right || cy < rect.top || cy > rect.bottom) return false;
-      if (el.contains(item)) return false;
-      for (let node = el; node && !node.contains(item); node = node.parentElement) {
-        if (rgba(getComputedStyle(node).backgroundColor)[3] >= 1) return false;
-      }
-      return true;
-    });
-  const opacityOf = (el) => {
-    let opacity = 1;
-    for (let node = el; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
-    return opacity;
-  };
-  const layersOf = (el) => {
-    const layers = [];
-    for (let node = el; node; node = node.parentElement) {
-      const colour = rgba(getComputedStyle(node).backgroundColor);
-      if (colour[3] > 0) layers.push(colour);
-      if (colour[3] >= 1) break;
-    }
-    if (!layers.length || layers[layers.length - 1][3] < 1) layers.push([255, 255, 255, 1]);
-    return layers;
+  const ancestors = (el) => {
+    const chain = [];
+    for (let node = el; node; node = node.parentElement) chain.push(node);
+    return chain;
   };
 
   const texts = [];
-  for (const el of [region, ...region.querySelectorAll("*")]) {
-    const own = [...el.childNodes]
-      .filter((node) => node.nodeType === 3)
-      .map((node) => node.textContent)
-      .join("")
-      .trim();
-    if (!own) continue;
-    const rect = el.getBoundingClientRect();
-    if (rect.width <= 1 || rect.height <= 1 || rect.right <= 0 || rect.left >= innerWidth) continue;
+  for (const el of document.querySelectorAll(`${selector} *`)) {
+    const text = [...el.childNodes].filter((node) => node.nodeType === 3).map((node) => node.data).join("").trim();
+    const box = el.getBoundingClientRect();
     const style = getComputedStyle(el);
-    if (style.visibility === "hidden") continue;
-    const opacity = opacityOf(el);
-    if (opacity < 0.05) continue;
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const fg = rgba(style.color);
+    // Left out: what is hidden, and what only screen readers get.
+    if (!text || box.width <= 1 || box.height <= 1 || box.right <= 0 || style.visibility === "hidden") continue;
+
+    const chain = ancestors(el);
+    const opacity = chain.reduce((total, node) => total * Number(getComputedStyle(node).opacity), 1);
+    const behind = [];
+    for (const node of chain) {
+      const colour = rgba(getComputedStyle(node).backgroundColor);
+      if (colour[3] > 0) behind.push(colour);
+      if (colour[3] >= 1) break;
+    }
+    const [r, g, b, a] = rgba(style.color);
+    const size = parseFloat(style.fontSize);
     texts.push({
-      text: own.slice(0, 60),
-      where: `${el.tagName.toLowerCase()}.${(el.getAttribute("class") ?? "").split(" ").slice(0, 3).join(".")}`,
-      fg: [fg[0], fg[1], fg[2], fg[3] * opacity],
-      layers: layersOf(el),
-      fontSize: parseFloat(style.fontSize),
-      fontWeight: Number(style.fontWeight),
-      disabled: Boolean(el.closest(":disabled")),
-      overMedia: overMedia(el, cx, cy)
+      text: text.slice(0, 60),
+      tone: el.closest("[data-tone]")?.dataset.tone ?? "page",
+      colour: [r, g, b, a * opacity],
+      behind,
+      large: size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700)
     });
   }
-  const box = region.getBoundingClientRect();
-  return { texts, box: { x: box.left + scrollX, y: box.top + scrollY, width: box.width, height: box.height } };
+  return texts;
 }
 
-/* --------------------------------- Checks --------------------------------- */
-
-async function settle(page, selector, { report, theme, width }) {
-  await sleep(400);
-  const started = Date.now();
-  let fewest = Infinity;
-  let progressAt = started;
-  let moving = 0;
-  for (;;) {
-    moving = await page.evaluate(`(() => {
-      const region = document.querySelector(${JSON.stringify(selector)});
-      if (!region) return 0;
-      const animating = document.getAnimations().filter((animation) => {
-        const target = animation.effect && animation.effect.target;
-        return target && region.contains(target) && animation.playState !== "finished" &&
-          animation.effect.getComputedTiming().iterations !== Infinity;
-      }).length;
-      const fading = [region, ...region.querySelectorAll("*")].filter((el) => {
-        const inline = el.style && el.style.opacity;
-        return inline !== "" && inline !== undefined && Number(inline) < 0.98;
-      }).length;
-      const scrambling = region.querySelectorAll(".text-encrypted").length;
-      return animating + fading + scrambling;
-    })()`);
-    if (moving === 0) break;
-    const now = Date.now();
-    if (moving < fewest) {
-      fewest = moving;
-      progressAt = now;
-    }
-    if (now - progressAt > 3000 || now - started > 60000) break;
-    await sleep(250);
-  }
-  if (moving > 0) {
-    report.behaviour.push({
-      name: `${selector} settles before it is measured (${theme} ${width})`,
-      pass: false,
-      detail: { stillMoving: moving, waitedMs: Date.now() - started }
-    });
-  }
-  await sleep(300);
+/** Waits for the pictures on the screen. */
+function picturesShown() {
+  const shown = [...document.images].filter((image) => {
+    const box = image.getBoundingClientRect();
+    return box.bottom > 0 && box.top < innerHeight;
+  });
+  return Promise.all(shown.map((image) => image.decode().catch(() => {}))).then(() => true);
 }
 
-function textRatio(entry) {
-  let background = entry.layers[entry.layers.length - 1];
-  for (let i = entry.layers.length - 2; i >= 0; i--) background = composite(entry.layers[i], background);
-  return contrast(composite(entry.fg, background), background);
-}
+/* ----------------------------------- Checks ----------------------------------- */
 
-const signature = (marks) => marks.map((m) => `${m.label}@${Math.round(m.x)},${Math.round(m.y)}`).join("|");
-
-async function auditRegion(page, report, { theme, width, name, selector }) {
-  const region = await page.evaluate(`(${textsIn.toString()})(${JSON.stringify(selector)})`);
-  if (!region) {
-    report.behaviour.push({ name: `${theme} ${width}: ${selector} exists`, pass: false, detail: "missing" });
-    return null;
-  }
-  for (const entry of region.texts) {
-    if (entry.disabled) continue;
-    const ratio = textRatio(entry);
-    const large = entry.fontSize >= 24 || (entry.fontSize >= 18.66 && entry.fontWeight >= 700);
-    const row = {
-      theme,
-      width,
-      region: name,
-      text: entry.text,
-      where: entry.where,
-      ratio: Number(ratio.toFixed(2)),
-      required: large ? LARGE_TEXT_MIN : TEXT_MIN
-    };
+async function auditTexts(page, where, selector) {
+  const texts = await page.evaluate(call(textsIn, selector));
+  if (texts.length === 0) check(`${where}: there is text in ${selector}`, false);
+  for (const { text, tone, colour, behind, large } of texts) {
+    // What shows where nothing is opaque is the browser's own white.
+    const background = behind.reduceRight((below, layer) => composite(layer, below), [255, 255, 255, 1]);
+    const ratio = contrast(composite(colour, background), background);
+    const required = large ? LARGE_TEXT_MIN : TEXT_MIN;
     report.textsChecked++;
-    if (entry.overMedia) report.manual.push(row);
-    else if (ratio < row.required) report.contrastFailures.push(row);
+    if (ratio < required) report.contrast.push({ where, tone, text, ratio: Number(ratio.toFixed(2)), required });
   }
-
-  const fits = await page.evaluate(`(() => {
-    const rect = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
-    if (rect.height > innerHeight) return false;
-    if (rect.top < 0 || rect.bottom > innerHeight) window.scrollTo(0, rect.top + scrollY);
-    return true;
-  })()`);
-  if (fits) await sleep(300);
-  const shoot = () => capture(page, region.box, { beyond: !fits });
-
-  const marksExpression = `(${marksIn.toString()})(${JSON.stringify(selector)})`;
-  let marks = [];
-  let image = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    marks = await page.evaluate(marksExpression);
-    image = await shoot();
-    if (signature(await page.evaluate(marksExpression)) === signature(marks)) break;
-  }
-  if (marks.length) {
-    const png = decodePng(image);
-    const low = [];
-    for (const mark of marks) {
-      report.marksChecked++;
-      const ratio = markRatio(png, region.box, mark);
-      if (ratio < MARK_MIN && !MARK_EXEMPT.has(mark.label)) low.push({ label: mark.label, ratio });
-    }
-    if (low.length) {
-      let again = [];
-      for (let attempt = 0; attempt < 10; attempt++) {
-        await sleep(500);
-        again = await page.evaluate(marksExpression);
-        if (low.every((entry) => again.some((m) => m.label === entry.label))) break;
-      }
-      const retake = decodePng(await shoot());
-      for (const entry of low) {
-        const mark = again.find((m) => m.label === entry.label);
-        const ratio = mark ? Math.max(entry.ratio, markRatio(retake, region.box, mark)) : entry.ratio;
-        if (ratio < MARK_MIN) {
-          report.markFailures.push({ theme, width, region: name, label: entry.label, ratio: Number(ratio.toFixed(2)) });
-        }
-      }
-    }
-  }
-  return image;
 }
 
-async function behaviour(page) {
-  const results = [];
-  const check = (name, pass, detail) => results.push({ name, pass: Boolean(pass), detail });
+async function shoot(page, name, options = {}) {
+  await page.evaluate(call(picturesShown));
+  const { data } = await page.send("Page.captureScreenshot", { format: "png", ...options });
+  writeFileSync(join(OUT, `${name}.png`), Buffer.from(data, "base64"));
+  report.screenshots++;
+}
+
+/** The home page: every section on its own screen, then the open menu. */
+async function shootHome(page, where) {
+  await shoot(page, `${where}-top`);
+  for (const id of PARTS) {
+    await page.evaluate(`document.getElementById("${id}").scrollIntoView({ behavior: "instant" })`);
+    await sleep(300); // the menu button slides in, and changes colour
+    await shoot(page, `${where}-${id}`);
+  }
+  await page.evaluate(`document.querySelector("${MENU_BUTTON}").click()`);
+  await sleep(100);
+  await auditTexts(page, `${where}, menu`, MENU);
+  const backgrounds = `["${MENU}", "#contact"].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)`;
+  const [menu, behind] = await page.evaluate(backgrounds);
+  check(`${where}: the menu stands out from what it covers`, menu !== behind, menu);
+  await shoot(page, `${where}-menu`);
+}
+
+async function shootWhole(page, where) {
+  const { cssContentSize } = await page.send("Page.getLayoutMetrics");
+  const clip = { x: 0, y: 0, width: cssContentSize.width, height: cssContentSize.height, scale: 1 };
+  await shoot(page, where, { captureBeyondViewport: true, clip });
+}
+
+async function auditPage(page, theme, size, { name, path, home, missing }) {
+  const where = `${theme}-${size.width}-${name}`;
+  await resize(page, size);
+  await setSystem(page, theme);
+  await visit(page, new URL(path, BASE).href);
+
+  const state = await page.evaluate(`({
+    theme: document.documentElement.dataset.theme ?? null,
+    lang: document.documentElement.lang,
+    languagesShown: [...document.querySelectorAll("[data-locale]")]
+      .filter((el) => getComputedStyle(el).display !== "none")
+      .map((el) => el.dataset.locale)
+      .join()
+  })`);
+  check(`${where}: it follows the system's theme`, state.theme === theme, state);
+  // The 404 page holds both languages and shows the one of its address.
+  if (missing) check(`${where}: it shows its own language`, state.lang === missing && state.languagesShown === missing, state);
+
+  await auditTexts(page, where, "body");
+  if (home) await shootHome(page, where);
+  else await shootWhole(page, where);
+}
+
+const setSystem = (page, theme, motion = "no-preference") =>
+  page.send("Emulation.setEmulatedMedia", {
+    features: [
+      { name: "prefers-color-scheme", value: theme },
+      { name: "prefers-reduced-motion", value: motion }
+    ]
+  });
+
+/** What the theme button does, stores and animates. */
+async function auditButton(page) {
+  const home = new URL("/", BASE).href;
   const theme = () => page.evaluate("document.documentElement.dataset.theme ?? null");
   const stored = () => page.evaluate("localStorage.getItem('theme')");
-  const setSystem = (value) =>
-    page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value }] });
+  const click = () => page.evaluate(`document.querySelector("[data-theme-toggle]").click()`);
 
-  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await setSystem("dark");
-  await load(page, TARGET);
-  await page.evaluate("localStorage.removeItem('theme')");
-  await load(page, TARGET);
-
+  await resize(page, DESKTOP);
+  await setSystem(page, "dark");
+  await visit(page, home);
   check("no stored choice follows a dark system", (await theme()) === "dark", await theme());
-  const label = await page.evaluate(`document.querySelector(${JSON.stringify(TOGGLE)})?.getAttribute("aria-label") ?? null`);
-  check("the header toggle offers the light theme", label === "Switch to light theme", label);
-  if (!label) return results;
+  const label = await page.evaluate(`document.querySelector("[data-theme-toggle]").getAttribute("aria-label")`);
+  check("the button offers the light theme", label === "Switch to light theme", label);
 
   const swap = await page.evaluate(`new Promise((resolve) => {
     const running = (el) => getComputedStyle(el).transitionDuration.split(",").some((d) => parseFloat(d) > 0);
-    const moving = [...document.querySelectorAll("body *")].filter((el) => !el.closest("[data-theme-motion]") && running(el));
+    const moving = [...document.querySelectorAll("body *")].filter(running);
     new MutationObserver((_, observer) => {
       observer.disconnect();
       resolve({
@@ -499,14 +206,13 @@ async function behaviour(page) {
         stillRunning: moving.filter(running).length
       });
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    document.querySelector(${JSON.stringify(TOGGLE)}).click();
+    document.querySelector("[data-theme-toggle]").click();
   })`);
   check("transitions are off on the swap frame", swap.sampled > 0 && swap.marker && swap.stillRunning === 0, swap);
 
   const settled = await page.evaluate(`new Promise((resolve) => {
     const report = (framesRan) => resolve({
       framesRan,
-      visibility: document.visibilityState,
       marker: document.documentElement.hasAttribute("data-theme-switching")
     });
     const timer = setTimeout(() => report(false), 2000);
@@ -517,182 +223,78 @@ async function behaviour(page) {
   })`);
   check("the marker is removed once frames have painted", settled.framesRan && !settled.marker, settled);
 
-  const afterAway = { theme: await theme(), stored: await stored() };
-  check("toggling away from a dark system stores light", afterAway.theme === "light" && afterAway.stored === "light", afterAway);
+  const away = { theme: await theme(), stored: await stored() };
+  check("switching away from a dark system stores light", away.theme === "light" && away.stored === "light", away);
 
-  await load(page, TARGET);
+  await visit(page, home);
   check("the stored choice survives a reload", (await theme()) === "light", await theme());
 
-  await page.evaluate(`document.querySelector(${JSON.stringify(TOGGLE)}).click()`);
+  await click();
   await sleep(200);
-  const afterBack = { theme: await theme(), stored: await stored() };
-  check("toggling back to the system theme clears the stored choice", afterBack.theme === "dark" && afterBack.stored === null, afterBack);
+  const back = { theme: await theme(), stored: await stored() };
+  check("switching back to the system's theme forgets the choice", back.theme === "dark" && back.stored === null, back);
 
-  await setSystem("light");
+  await setSystem(page, "light");
   await sleep(400);
-  check("with no stored choice, a system change applies live", (await theme()) === "light", await theme());
+  check("with no stored choice, a change of the system applies live", (await theme()) === "light", await theme());
 
-  // The reveal: a click grows the new theme out of the toggle as a view
-  // transition, so the animation runs on ::view-transition-new(root) and its
-  // circle is centred on the button.
+  // A click grows the new theme out of the button as a view transition, so the
+  // animation runs on ::view-transition-new(root), centred on the button.
   const reveal = await page.evaluate(`new Promise((resolve) => {
-    const button = document.querySelector(${JSON.stringify(TOGGLE)});
-    const rect = button.getBoundingClientRect();
-    const centre = [rect.left + rect.width / 2, rect.top + rect.height / 2];
-    if (typeof document.startViewTransition !== "function") return resolve({ supported: false });
+    const button = document.querySelector("[data-theme-toggle]");
+    const box = button.getBoundingClientRect();
+    const centre = [box.left + box.width / 2, box.top + box.height / 2];
     new MutationObserver((_, observer) => {
       observer.disconnect();
       requestAnimationFrame(() => {
         const animation = document.getAnimations().find((a) => a.effect?.pseudoElement === "::view-transition-new(root)");
         const first = animation?.effect.getKeyframes()[0]?.clipPath ?? null;
         const at = first?.split(" at ")[1]?.split("px").map(parseFloat);
-        resolve({
-          supported: true,
-          animated: Boolean(animation),
-          duration: animation?.effect.getTiming().duration ?? null,
-          first,
-          offByPx: at ? Math.hypot(at[0] - centre[0], at[1] - centre[1]) : null
-        });
+        resolve({ first, offByPx: at ? Math.hypot(at[0] - centre[0], at[1] - centre[1]) : null });
       });
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     button.click();
   })`);
-  check(
-    "a toggle click reveals the new theme as a circle from the button",
-    reveal.supported && reveal.animated && reveal.offByPx !== null && reveal.offByPx < 1,
-    reveal
-  );
+  check("a click reveals the new theme as a circle from the button", reveal.offByPx !== null && reveal.offByPx < 1, reveal);
   await sleep(800);
   check("the theme is applied once the reveal ends", (await theme()) === "dark", await theme());
 
-  await page.send("Emulation.setEmulatedMedia", {
-    features: [
-      { name: "prefers-color-scheme", value: "light" },
-      { name: "prefers-reduced-motion", value: "reduce" }
-    ]
-  });
+  await setSystem(page, "light", "reduce");
   const reduced = await page.evaluate(`(() => {
-    document.querySelector(${JSON.stringify(TOGGLE)}).click();
+    document.querySelector("[data-theme-toggle]").click();
     return {
       theme: document.documentElement.dataset.theme,
       animations: document.getAnimations().filter((a) => a.effect?.pseudoElement?.startsWith("::view-transition")).length
     };
   })()`);
   check("with reduced motion the theme swaps at once", reduced.theme === "light" && reduced.animations === 0, reduced);
-  await setSystem("light");
-  await sleep(200);
-
-  await page.evaluate("document.querySelector('.sm-toggle').click()");
-  await sleep(1000);
-  const whileOpen = await page.evaluate(`(() => {
-    const actions = document.querySelector(".sm-header-actions");
-    return actions
-      ? {
-          inert: actions.inert,
-          visibility: getComputedStyle(actions).visibility,
-          holdsLanguageToggle: Boolean(actions.querySelector("[data-language-toggle]")),
-          holdsThemeToggle: Boolean(actions.querySelector("[data-theme-toggle]"))
-        }
-      : null;
-  })()`);
-  check(
-    "both header toggles are hidden and inert while the menu is open",
-    whileOpen?.inert && whileOpen.visibility === "hidden" && whileOpen.holdsLanguageToggle && whileOpen.holdsThemeToggle,
-    whileOpen
-  );
-  await page.evaluate("document.querySelector('.sm-toggle').click()");
-  await sleep(800);
-
-  await page.send("Emulation.setEmulatedMedia", { features: [] });
-  return results;
 }
 
-async function matrix(page, report) {
-  for (const theme of THEMES) {
-    const { identifier } = await page.send("Page.addScriptToEvaluateOnNewDocument", {
-      source: `try { localStorage.setItem("theme", ${JSON.stringify(theme)}); } catch {}`
-    });
-    for (const viewport of VIEWPORTS) {
-      const { width } = viewport;
-      await page.send("Emulation.setDeviceMetricsOverride", {
-        width,
-        height: viewport.height,
-        deviceScaleFactor: 1,
-        mobile: viewport.mobile
-      });
+/* ------------------------------------ Main ------------------------------------ */
 
-      for (const { path, suffix } of PAGES) {
-        const tag = `${theme}-${width}${suffix}`;
-        const region = (label) => (suffix ? `${label} ${path}` : label);
-        const save = (image, name) => {
-          if (!image) return;
-          writeFileSync(join(OUT, `${tag}-${name}.png`), image);
-          report.screenshots++;
-        };
-
-        await load(page, new URL(path, TARGET).href);
-        const applied = await page.evaluate("document.documentElement.dataset.theme ?? null");
-        report.behaviour.push({ name: `${tag}: stored theme applied on load`, pass: applied === theme, detail: applied });
-
-        save(await auditRegion(page, report, { theme, width, name: region("header"), selector: ".staggered-menu-header" }), "header");
-
-        for (const id of SECTIONS) {
-          await page.evaluate(`(async () => {
-            const section = document.getElementById(${JSON.stringify(id)});
-            if (!section) return;
-            const top = section.getBoundingClientRect().top + scrollY - 56;
-            for (let y = top; y < top + section.offsetHeight; y += innerHeight * 0.6) {
-              window.scrollTo(0, y);
-              await new Promise((resolve) => setTimeout(resolve, 250));
-            }
-            window.scrollTo(0, top);
-          })()`);
-          await settle(page, `#${id}`, { report, theme, width });
-          save(await auditRegion(page, report, { theme, width, name: region(`#${id}`), selector: `#${id}` }), id);
-        }
-
-        await page.evaluate("window.scrollTo(0, 0); document.querySelector('.sm-toggle')?.click()");
-        await sleep(600);
-        await settle(page, ".staggered-menu-panel", { report, theme, width });
-        await auditRegion(page, report, { theme, width, name: region("menu panel"), selector: ".staggered-menu-panel" });
-        save(await capture(page, { x: 0, y: 0, width, height: viewport.height }), "menu");
-        await page.evaluate("document.querySelector('.sm-toggle')?.click()");
-        await sleep(700);
-      }
-    }
-
-    await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const { path, locale } of NOT_FOUND_PAGES) {
-      const tag = `${theme}-1440-404-${locale}`;
-      expectNotFound = true;
-      await load(page, new URL(path, TARGET).href);
-      const state = await page.evaluate(`({
-        lang: document.documentElement.lang,
-        theme: document.documentElement.dataset.theme ?? null,
-        visible: [...document.querySelectorAll("[data-locale]")]
-          .filter((el) => getComputedStyle(el).display !== "none")
-          .map((el) => el.dataset.locale)
-      })`);
-      report.behaviour.push({
-        name: `${tag}: language and theme resolved before paint`,
-        pass: state.lang === locale && state.theme === theme && state.visible.join() === locale,
-        detail: state
-      });
-      const image = await auditRegion(page, report, { theme, width: 1440, name: `404 ${path}`, selector: `[data-locale="${locale}"]` });
-      if (image) {
-        writeFileSync(join(OUT, `${tag}.png`), image);
-        report.screenshots++;
-      }
-      expectNotFound = false;
-    }
-
-    await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
-  }
+/** Collects what a page reports to the console. */
+async function prepare(page) {
+  const note = (type, text) => {
+    // Vercel Web Analytics only answers on Vercel, and the 404 pages answer 404
+    // on purpose. The browser logs both as failed downloads.
+    if (/_vercel\/insights|\/nope$/.test(text)) return;
+    report.console.push({ type, text: text.slice(0, 300) });
+  };
+  page.on("Runtime.consoleAPICalled", ({ type, args }) => {
+    const text = args.map((arg) => arg.value ?? arg.description ?? "").join(" ");
+    if (type === "error" || type === "warning") note(type, text);
+  });
+  page.on("Runtime.exceptionThrown", ({ exceptionDetails }) => {
+    note("exception", String(exceptionDetails.exception?.description ?? exceptionDetails.text));
+  });
+  page.on("Log.entryAdded", ({ entry }) => {
+    if (entry.level === "error") note(`log:${entry.source}`, `${entry.text} ${entry.url ?? ""}`);
+  });
+  await page.send("Runtime.enable");
+  await page.send("Log.enable");
 }
 
-/* ---------------------------------- Main ---------------------------------- */
-
-function printRows(title, rows, format) {
+function print(title, rows, format) {
   console.log(`${title}: ${rows.length}`);
   for (const row of rows.slice(0, 30)) console.log(`  ${format(row)}`);
   if (rows.length > 30) console.log(`  … ${rows.length - 30} more in ${OUT}/report.json`);
@@ -700,81 +302,25 @@ function printRows(title, rows, format) {
 
 async function main() {
   mkdirSync(OUT, { recursive: true });
-  const report = {
-    target: TARGET,
-    textsChecked: 0,
-    marksChecked: 0,
-    screenshots: 0,
-    contrastFailures: [],
-    markFailures: [],
-    manual: [],
-    behaviour: [],
-    console: []
-  };
-  const noteConsole = (type, text) => {
-    if (IGNORED_CONSOLE.some((pattern) => pattern.test(text))) return;
-    if (expectNotFound && /status of 404/.test(text)) return;
-    report.console.push({ type, text: text.slice(0, 300) });
-  };
+  // The home pages take longest, so they go first.
+  const jobs = PAGES.flatMap((target) =>
+    THEMES.flatMap((theme) => SIZES.map((size) => (page) => auditPage(page, theme, size, target)))
+  );
 
-  const browser = await launch();
-  const page = await connect(browser.pageUrl);
-  page.on("Runtime.consoleAPICalled", ({ type, args }) => {
-    const text = args.map((arg) => arg.value ?? arg.description ?? "").join(" ");
-    if (type === "error" || (type === "warning" && /hydrat/i.test(text))) noteConsole(type, text);
-  });
-  page.on("Runtime.exceptionThrown", ({ exceptionDetails }) => {
-    noteConsole("exception", String(exceptionDetails.exception?.description ?? exceptionDetails.text));
-  });
-  page.on("Log.entryAdded", ({ entry }) => {
-    if (entry.level === "error") noteConsole(`log:${entry.source}`, `${entry.text} ${entry.url ?? ""}`);
-  });
-
+  const browser = await launch("theme-audit-");
   try {
-    await page.send("Page.enable");
-    await page.send("Runtime.enable");
-    await page.send("Log.enable");
-    await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
-    await page.send("Page.bringToFront");
-    report.behaviour.push(...(await behaviour(page)));
-    await matrix(page, report);
+    await inWindows(browser, WINDOWS, [...jobs.slice(0, 12), auditButton, ...jobs.slice(12)], prepare);
   } finally {
-    try {
-      const control = await connect(browser.browserUrl);
-      control.send("Browser.close").catch(() => {});
-    } catch {
-      // the browser may already be gone
-    }
-    await sleep(1000);
-    if (browser.proc.exitCode === null) browser.proc.kill();
-    try {
-      rmSync(browser.profile, { recursive: true, force: true });
-    } catch {
-      // Windows can hold the profile briefly after exit; it lives in the OS temp dir.
-    }
+    await browser.close();
   }
-
   writeFileSync(join(OUT, "report.json"), JSON.stringify(report, null, 2));
 
-  const failedBehaviour = report.behaviour.filter((row) => !row.pass);
-  console.log(
-    `theme-audit: ${report.textsChecked} text elements, ${report.marksChecked} marks, ${report.screenshots} screenshots → ${OUT}/`
-  );
-  printRows("contrast failures", report.contrastFailures, (r) =>
-    `${r.theme} ${r.width} ${r.region}  ${r.ratio}:1 < ${r.required}  "${r.text}"  (${r.where})`
-  );
-  printRows("mark failures", report.markFailures, (r) => `${r.theme} ${r.width} ${r.region}  ${r.label}  ${r.ratio}:1 < ${MARK_MIN}`);
-  printRows("behaviour failures", failedBehaviour, (r) => `${r.name}  ${JSON.stringify(r.detail)}`);
-  printRows("console errors", report.console, (r) => `${r.type}  ${r.text}`);
-  const manualByRegion = {};
-  for (const row of report.manual) manualByRegion[row.region] = (manualByRegion[row.region] ?? 0) + 1;
-  console.log(
-    `manual review (text over a canvas, image or video): ${report.manual.length} rows — ` +
-      Object.entries(manualByRegion).map(([region, count]) => `${region} ${count}`).join(", ")
-  );
-
-  const failures = report.contrastFailures.length + report.markFailures.length + failedBehaviour.length + report.console.length;
-  process.exit(failures ? 1 : 0);
+  const failed = report.behaviour.filter((row) => !row.pass);
+  console.log(`audit:theme: ${report.textsChecked} texts, ${report.behaviour.length} other checks, ${report.screenshots} screenshots in ${OUT}/`);
+  print("contrast failures", report.contrast, (row) => `${row.where} [${row.tone}] ${row.ratio} < ${row.required}  "${row.text}"`);
+  print("behaviour failures", failed, (row) => `${row.name}  ${JSON.stringify(row.detail)}`);
+  print("console messages", report.console, (row) => `${row.type}  ${row.text}`);
+  if (report.contrast.length || failed.length || report.console.length) process.exit(1);
 }
 
 main().catch((error) => {

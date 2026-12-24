@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "./global-styles";
+import "./globals.css";
 import { NotFound } from "@/components/not-found";
 import { NotFoundTitle } from "@/components/not-found-title";
 import { FONT_VARIABLES } from "@/lib/fonts";
@@ -32,12 +32,12 @@ const LOCALE_SCRIPT = `(function () {
  */
 export default function GlobalNotFound() {
   return (
-    <html lang="en" className={`${FONT_VARIABLES} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${FONT_VARIABLES} antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
       </head>
-      <body className="min-h-full bg-background text-foreground selection:bg-accent selection:text-on-accent">
+      <body>
         <NotFoundTitle title={getDictionary("id").notFound.title} />
         <NotFound locale="en" />
         <NotFound locale="id" />

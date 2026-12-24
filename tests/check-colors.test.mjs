@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { findColorLiterals, isAllowed } from "../scripts/check-colors.mjs";
+import { readFileSync } from "node:fs";
+import { ALLOWLIST, findColorLiterals, isAllowed } from "../scripts/check-colors.mjs";
 
 const matches = (source) => findColorLiterals(source).map((finding) => finding.match);
 
@@ -20,10 +21,7 @@ test("finds white and black colour utilities, with or without opacity", () => {
 });
 
 test("ignores in-page anchors that start with hex letters", () => {
-  assert.deepEqual(
-    matches('href="#deep-dives" href="#building" href="#side-project" href="#contact"'),
-    []
-  );
+  assert.deepEqual(matches('href="#contact" href="#experience" href="#feedback"'), []);
 });
 
 test("ignores comment lines", () => {
@@ -40,6 +38,12 @@ test("reports 1-based line numbers", () => {
 test("the allowlist accepts listed files with either path separator", () => {
   assert.equal(isAllowed("app/globals.css"), true);
   // Built from its parts so no escape sequence can alter the separator.
-  assert.equal(isAllowed(["components", "card-swap.tsx"].join(String.fromCharCode(92))), true);
-  assert.equal(isAllowed("components/nav.tsx"), false);
+  assert.equal(isAllowed(["lib", "tones.ts"].join(String.fromCharCode(92))), true);
+  assert.equal(isAllowed("components/toast.tsx"), false);
+});
+
+test("the allowlist names only files that need to be on it", () => {
+  for (const path of ALLOWLIST) {
+    assert.ok(findColorLiterals(readFileSync(path, "utf8")).length > 0, `${path} holds no colour`);
+  }
 });

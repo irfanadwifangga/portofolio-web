@@ -1,209 +1,421 @@
 @import "tailwindcss";
 
-/* Per-theme values for every colour on the page. Dark lives on :root, so it is
+/* Three questions about the window. They are in em, so a larger text size in
+   the browser counts as a smaller window. */
+
+/* One column: phones, and every window that is taller than it is wide. */
+@custom-variant narrow {
+  @media (max-width: 56.25em), (max-aspect-ratio: 1/1) {
+    @slot;
+  }
+}
+
+/* A low window, such as a laptop with the browser's bars: tighter spacing. */
+@custom-variant short {
+  @media (max-height: 43.75em) {
+    @slot;
+  }
+}
+
+/* High enough to hold a whole product panel; see .panel below. One column
+   needs more height than two. */
+@custom-variant pinned {
+  @media (min-height: 40em), (min-height: 35em) and (min-width: 56.3em) {
+    @slot;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Colours
+
+   The page has two inks on one paper, per theme. Dark lives on :root, so it is
    also what renders before the boot script runs or without JavaScript; light
-   overrides it below. lib/theme.ts sets `data-theme` on <html>. */
-@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+   overrides it. lib/theme.ts sets `data-theme` on <html>.
+
+   Everything else is a tone: a block with `data-tone` points the same names at
+   its own colours, so a button or a link looks right in it without knowing
+   where it is. The social cards repeat the products' colours in lib/tones.ts.
+--------------------------------------------------------------------------- */
 
 :root {
   color-scheme: dark;
-
-  --background: #08090b;
-  --foreground: #edeef0;
-  --muted: #9ca3af;
-  --muted-2: #8b919b;
-  --border: #1f2228;
-  --surface: #101114;
-  --surface-2: #16171b;
-  --accent: #5b8def;
-  --accent-soft: #12203f;
-  /* Code editor. It follows the page theme; syntax colours are VS Code Dark+. */
-  --editor-bg: #0a0b0d;
-  --editor-chrome: #131418;
-  --editor-border: #232428;
-  --editor-text: #d4d4d4;
-  --editor-gutter: #7d8590;
-  --editor-tab: #8b949e;
-  --editor-tab-hover: #c9d1d9;
-  --editor-tab-active: #e5e7eb;
-  --editor-dim: #6e7681;
-  --editor-scramble: #3a4048;
-  --syntax-comment: #6a9955;
-  --syntax-string: #ce9178;
-  --syntax-func: #dcdcaa;
-  --syntax-number: #b5cea8;
-  --syntax-keyword: #c586c0;
-  --syntax-type: #4ec9b0;
-  --syntax-punct: #9aa4b2;
-
-  /* Scrollbar. The resting thumb is a non-text control and needs 3:1 against
-     the page; the previous #363d4b measured 1.83:1. */
-  --scrollbar-thumb: #5b8def;
-  --scrollbar-thumb-hover: #7aa3f2;
-  --scrollbar-thumb-active: #9dbbf6;
-
-  /* Text on an accent fill: white on #5b8def is only 3.23:1. */
-  --on-accent: #08090b;
-  /* Shadow colour; each utility keeps its own strength, e.g. shadow-shadow/40. */
-  --shadow: #000000;
-  /* DecryptedText's scramble state. Decorative, not body text. */
-  --encrypted: #454a53;
-  /* ShapeGrid lines behind the section headings. */
-  --grid-line: #1b1d23;
+  --background: #000000;
+  --foreground: #ffffff;
+  --muted: #b9c0c7;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
+  --background: #e8ebee;
+  --foreground: #000000;
+  --muted: #41484f;
+}
 
-  --background: #f8f9fb;
-  --foreground: #0f1115;
-  --muted: #4a5160;
-  --muted-2: #5f6775;
-  --border: #e3e6eb;
-  --surface: #ffffff;
-  --surface-2: #f1f3f6;
-  --accent: #2f64d6;
-  --accent-soft: #e6eefc;
-  /* Code editor; syntax colours are VS Code Light+. */
-  --editor-bg: #ffffff;
-  --editor-chrome: #f6f8fa;
-  --editor-border: #d0d7de;
-  --editor-text: #1f2328;
-  --editor-gutter: #636c76;
-  --editor-tab: #59636e;
-  --editor-tab-hover: #1f2328;
-  --editor-tab-active: #1f2328;
-  --editor-dim: #6e7781;
-  --editor-scramble: #c3c8d0;
-  --syntax-comment: #008000;
-  --syntax-string: #a31515;
-  --syntax-func: #795e26;
-  --syntax-number: #098658;
-  --syntax-keyword: #af00db;
-  --syntax-type: #267f99;
-  --syntax-punct: #57606a;
+/* The products: the same in both themes. */
+[data-tone="seria"] {
+  --background: #7ccdd6;
+  --foreground: #000000;
+  --muted: #000000;
+}
+[data-tone="seria-store"] {
+  --background: #ff9a08;
+  --foreground: #000000;
+  --muted: #000000;
+}
+[data-tone="gm-workspace"] {
+  --background: #612cbc;
+  --foreground: #ffffff;
+  --muted: #ffffff;
+}
+[data-tone="rstpos"] {
+  --background: #d90e27;
+  --foreground: #ffffff;
+  --muted: #ffffff;
+}
+[data-tone="kaseto"] {
+  --background: #aabdee;
+  --foreground: #000000;
+  --muted: #000000;
+}
 
-  --scrollbar-thumb: #2f64d6;
-  --scrollbar-thumb-hover: #2552b5;
-  --scrollbar-thumb-active: #1d4291;
+/* The end of every page, black in both themes. The only place with a form. */
+[data-tone="closing"] {
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #ffffff;
+  --muted: #b9c0c7;
+  --field: #8d959d;
+  --error: #ff8f85;
+}
 
-  --on-accent: #ffffff;
-  --shadow: #64748b;
-  --encrypted: #c3c8d0;
-  --grid-line: #e6e8ec;
+/* What lies over the page, the menu and the toasts: its colours the other way
+   round. */
+[data-tone="inverse"] {
+  --background: #ffffff;
+  --foreground: #000000;
+  --muted: #41484f;
+}
+:root[data-theme="light"] [data-tone="inverse"] {
+  --background: #000000;
+  --foreground: #e8ebee;
+  --muted: #b9c0c7;
+}
+/* The closing section is black in both themes, so on it both turn white. */
+:root [data-tone="closing"] [data-tone="inverse"] {
+  --background: #ffffff;
+  --foreground: #000000;
+  --muted: #41484f;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
-  --color-muted-2: var(--muted-2);
-  --color-border: var(--border);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-editor-bg: var(--editor-bg);
-  --color-editor-chrome: var(--editor-chrome);
-  --color-editor-border: var(--editor-border);
-  --color-editor-text: var(--editor-text);
-  --color-editor-gutter: var(--editor-gutter);
-  --color-editor-tab: var(--editor-tab);
-  --color-editor-tab-hover: var(--editor-tab-hover);
-  --color-editor-tab-active: var(--editor-tab-active);
-  --color-editor-dim: var(--editor-dim);
-  --color-editor-scramble: var(--editor-scramble);
-  --color-syntax-comment: var(--syntax-comment);
-  --color-syntax-string: var(--syntax-string);
-  --color-syntax-func: var(--syntax-func);
-  --color-syntax-number: var(--syntax-number);
-  --color-syntax-keyword: var(--syntax-keyword);
-  --color-syntax-type: var(--syntax-type);
-  --color-syntax-punct: var(--syntax-punct);
-  --color-on-accent: var(--on-accent);
-  --color-shadow: var(--shadow);
-  --color-encrypted: var(--encrypted);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --font-serif: var(--font-serif-src), Georgia, serif;
+  --color-field: var(--field);
+  --color-error: var(--error);
 
-  /* type scale — one ladder, no arbitrary px values in components */
-  --text-2xs: 0.75rem; /* 12px — chips, badges */
-  --text-2xs--line-height: 1.4;
-  --text-xs: 0.8125rem; /* 13px — meta, labels, periods */
-  --text-xs--line-height: 1.5;
-  --text-sm: 0.9375rem; /* 15px — card body, nav, buttons */
-  --text-sm--line-height: 1.6;
-  --text-base: 1.0625rem; /* 17px — lead paragraphs */
-  --text-base--line-height: 1.7;
-  --text-lg: 1.1875rem; /* 19px — card headings */
-  --text-lg--line-height: 1.4;
-  --text-code: 0.875rem; /* 14px — code editor */
-  --text-code--line-height: 1.65;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+
+  /* Beside the content, above each section, and the closing line of a page. */
+  --spacing-gutter: clamp(1.25rem, 3.4vw, 3rem);
+  --spacing-section: clamp(3.5rem, 8vw, 7rem);
+  --spacing-footer: 7.5rem;
+
+  /* Running text. Headings and lead text are the type-* utilities below. */
+  --text-sm: 0.9375rem; /* 15px: errors, hints, panel details on phones */
+  --text-sm--line-height: 1.4;
+  --text-base: 1.0625rem; /* 17px: body */
+  --text-base--line-height: 1.55;
+  --text-lg: 1.25rem; /* 20px: the steps of a case study */
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.375rem; /* 22px: panels, the tech list, the menu */
+  --text-xl--line-height: 1.37;
 }
 
-* {
-  border-color: var(--border);
+/* ---------------------------------------------------------------------------
+   Type and buttons
+--------------------------------------------------------------------------- */
+
+/* Until Archivo arrives, Arial stands in for it at the same width. Text then
+   already breaks where it will in the end, and nothing below it jumps. The
+   rules are for running text, bold text, rows and headings, in that order. */
+@font-face {
+  font-family: "Archivo Stand-in";
+  src: local("Arial");
+  font-weight: 100 550;
+  size-adjust: 99.5%;
+  ascent-override: 88.2%;
+  descent-override: 21.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600 700;
+  size-adjust: 99%;
+  ascent-override: 88.7%;
+  descent-override: 21.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 750;
+  font-stretch: 105% 125%;
+  size-adjust: 109.5%;
+  ascent-override: 80.2%;
+  descent-override: 19.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 800;
+  font-stretch: 105% 125%;
+  size-adjust: 115.5%;
+  ascent-override: 76%;
+  descent-override: 18.2%;
+  line-gap-override: 0%;
 }
 
-/* Lenis owns scrolling; native smooth behaviour would fight it. */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-.lenis.lenis-stopped {
-  overflow: hidden;
+/* The name on the home page: one line, or one word per line on phones. */
+@utility type-name {
+  font-size: min(9.55vw, 9.1rem);
+  font-weight: 800;
+  font-stretch: 116%;
+  line-height: 0.92;
+  letter-spacing: -0.042em;
+  white-space: nowrap;
+
+  @variant narrow {
+    font-size: min(17.5vw, 20svh);
+    font-stretch: 108%;
+  }
 }
 
-/* Custom pointer. Text fields keep the native I-beam, disabled controls the
-   native default. Touch devices have no cursor, so nothing changes there. */
-/* A windowed arrowhead: white in the dark theme, dark in light, accent in both. Kept out of the
-   token blocks: these are images, not colour tokens. */
-html {
-  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2L24 17.5 18 29 5.5 28.5z' fill='%23ffffff' stroke='%232f64d6' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M8.5 13.5L18 19 16.5 25.8 9 25z' fill='%2308090b'/%3E%3Cpath d='M10.5 17L15.8 20.8 10.8 23.5z' fill='%235b8def'/%3E%3C/svg%3E") 2 2, auto;
-  --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2L24 17.5 18 29 5.5 28.5z' fill='%23ffffff' stroke='%232f64d6' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M8.5 13.5L18 19 16.5 25.8 9 25z' fill='%235b8def'/%3E%3Cpath d='M10.5 17L15.8 20.8 10.8 23.5z' fill='%23ffffff'/%3E%3C/svg%3E") 2 2, pointer;
-  cursor: var(--cursor-arrow);
-}
-html[data-theme="light"] {
-  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2L24 17.5 18 29 5.5 28.5z' fill='%2314171f' stroke='%235b8def' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M8.5 13.5L18 19 16.5 25.8 9 25z' fill='%23ffffff'/%3E%3Cpath d='M10.5 17L15.8 20.8 10.8 23.5z' fill='%235b8def'/%3E%3C/svg%3E") 2 2, auto;
-  --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M2 2L24 17.5 18 29 5.5 28.5z' fill='%2314171f' stroke='%235b8def' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M8.5 13.5L18 19 16.5 25.8 9 25z' fill='%235b8def'/%3E%3Cpath d='M10.5 17L15.8 20.8 10.8 23.5z' fill='%2314171f'/%3E%3C/svg%3E") 2 2, pointer;
-}
-a[href],
-button:not(:disabled),
-[role="button"],
-[role="tab"],
-summary,
-select,
-label[for],
-.cursor-pointer {
-  cursor: var(--cursor-pointer);
-}
-input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"]),
-textarea {
-  cursor: text;
+/* Products, sections and case studies. A low window makes them smaller too. */
+@utility type-title {
+  font-size: min(clamp(2.6rem, 7.4vw, 7.25rem), 13svh);
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+
+  @variant narrow {
+    font-size: min(11.3vw, 13svh);
+  }
 }
 
-/* anchor targets must clear the 3.5rem fixed header */
-section[id] {
-  scroll-margin-top: 3.5rem;
+/* The end of a case study: the next one, and how to get in touch. */
+@utility type-closing {
+  font-size: clamp(2.4rem, 5.6vw, 5.5rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 
-body {
-  background: var(--background);
+/* The two counts of the payment simulation. */
+@utility type-count {
+  font-size: clamp(7rem, 18vw, 16rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.76;
+  letter-spacing: -0.05em;
+
+  @variant narrow {
+    font-size: 33vw;
+  }
+}
+
+/* The parts of a case study. */
+@utility type-heading {
+  font-size: clamp(1.75rem, 3.1vw, 2.75rem);
+  font-weight: 800;
+  font-stretch: 110%;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* The left side of a row: an employer, a step. */
+@utility type-row {
+  font-size: 1.75rem;
+  font-weight: 750;
+  font-stretch: 108%;
+  line-height: 1.13;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+
+  @variant narrow {
+    font-size: 1.5rem;
+  }
+}
+
+/* The sentence that says what something is about. */
+@utility type-lead {
+  font-size: clamp(1.1875rem, 1.7vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.38;
+  text-wrap: pretty;
+}
+
+/* A button, or a link that acts as one. Solid for the main action; pill-line
+   for the others. Hovering swaps the two looks, so the contrast never drops.
+   A real border, because forced-colours mode removes backgrounds. */
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding-inline: 1.5rem;
+  border: 2px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-weight: 600;
+  text-decoration-line: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    scale 150ms ease-out;
+
+  &:hover:not(:disabled) {
+    background: transparent;
+    color: var(--foreground);
+  }
+  &:active:not(:disabled) {
+    scale: 0.97;
+  }
+}
+
+@utility pill-line {
+  @apply pill;
+  background: transparent;
   color: var(--foreground);
+
+  &:hover:not(:disabled) {
+    background: var(--foreground);
+    color: var(--background);
+  }
 }
+
+/* The content column. Coloured blocks run past it to the window's edges. */
+@utility wrap {
+  width: min(84rem, 100% - 2 * var(--spacing-gutter));
+  margin-inline: auto;
+}
+
+@layer base {
+  body {
+    @apply text-base;
+    background: var(--background);
+    color: var(--foreground);
+    font-weight: 450;
+  }
+
+  [data-tone] {
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  a {
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  a:hover {
+    text-decoration-thickness: 3px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* One ring for everything, in the ink of the block it is in. */
+  :focus-visible {
+    outline: 3px solid var(--foreground);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--foreground);
+    color: var(--background);
+  }
+
+  /* Links within a page glide, unless the visitor prefers less motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Product panels
+
+   A product fills the screen and stays put while the next one slides over it.
+   Where a screen is too short to hold one, they scroll like any other block:
+   nothing inside a pinned panel can be reached if it does not fit. The heights
+   are in em, so a larger text size in the browser unpins them sooner.
+   `bun run audit:layout` proves that everything fits.
+--------------------------------------------------------------------------- */
+
+.panel {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 23rem) minmax(0, 1fr);
+  column-gap: 3rem;
+  /* The text lines up with the content column; the picture touches the edge. */
+  padding: 2rem 0 0 max(var(--spacing-gutter), (100% - 84rem) / 2);
+
+  @variant short {
+    padding-top: 1.25rem;
+  }
+
+  @variant narrow {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+    padding-top: 1.25rem;
+  }
+
+  @variant pinned {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The menu
+--------------------------------------------------------------------------- */
+
+/* A browser without popovers could not open it. The header has the same links
+   on wide screens, and phones can scroll. */
+@supports not selector(:popover-open) {
+  [data-section-menu] {
+    display: none;
+  }
+}
+
+[popover]::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+/* ---------------------------------------------------------------------------
+   Theme and language
+--------------------------------------------------------------------------- */
 
 /* lib/theme.ts sets this for two frames around a theme swap. Without it,
-   elements with transition-colors animate at different speeds and the page
-   briefly shows both themes at once. Elements marked data-theme-motion (the
-   toggle's own icons) keep their transition: that swap is meant to animate. */
-[data-theme-switching] *:not([data-theme-motion]),
-[data-theme-switching] *:not([data-theme-motion])::before,
-[data-theme-switching] *:not([data-theme-motion])::after {
+   elements with a colour transition animate at different speeds and the page
+   briefly shows both themes at once. */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
   transition: none !important;
 }
 
@@ -216,174 +428,9 @@ body {
   mix-blend-mode: normal;
 }
 
-::selection {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-/* ---------------------------------------------------------------------------
-   Scrollbars
-
-   The default bar is a bright chrome strip that fights a near-black page, so it
-   is restyled everywhere rather than only inside the code editor. Two engines
-   need different syntax: Firefox takes the standard `scrollbar-*` properties,
-   Chromium and Safari take the ::-webkit pseudo-elements.
-
-   The thumb uses a transparent border plus background-clip: padding-box, which
-   insets it without hard-coding a surrounding colour — so the same rule reads
-   correctly on the page background, the menu panel, and the editor chrome.
-
-   It is restyled, not hidden: the bar is the only indication of how far through
-   a 6500px page you are.
---------------------------------------------------------------------------- */
-
-/* Firefox */
-html {
-  /* reserve the gutter so content never reflows when the bar appears */
-  scrollbar-gutter: stable;
-}
-
-/* Firefox only.
-   Chromium drops every ::-webkit-scrollbar rule for an element as soon as ANY
-   standard scrollbar-* appearance property is set on it — so the two syntaxes
-   cannot both be declared globally. Gating on selector support keeps the
-   rounded inset thumb in Chromium and still colours the bar in Firefox. */
-@supports not selector(::-webkit-scrollbar) {
-  html {
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) transparent;
-  }
-  .scrollbar-thin {
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) transparent;
-  }
-}
-
-/* Chromium, Safari */
-::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
-  border: 3px solid transparent;
-  border-radius: 999px;
-  background-clip: padding-box;
-}
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
-  background-clip: padding-box;
-}
-::-webkit-scrollbar-thumb:active {
-  background-color: var(--scrollbar-thumb-active);
-  background-clip: padding-box;
-}
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-/* Compact variant for small scrollers nested inside components. */
-.scrollbar-thin::-webkit-scrollbar {
-  height: 8px;
-  width: 8px;
-}
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background-clip: padding-box;
-}
-.scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
-  background-clip: padding-box;
-}
-
-/* The back-to-top arrow nudges upward twice as the button arrives. */
-@keyframes nudge-up {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -4px;
-  }
-}
-
-@keyframes blink-caret {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-.caret-blink {
-  animation: blink-caret 1s step-end infinite;
-}
-
 /* app/global-not-found.tsx ships both languages. Its inline script sets
    lang="id" on paths under /id before first paint; this hides the other one. */
 html:not([lang="id"]) [data-locale="id"],
 html[lang="id"] [data-locale="en"] {
   display: none !important;
 }
-
-/*
- * The page frame: two vertical rails the width of the content column, and a
- * rule with a marker at each end wherever one block hands over to the next.
- */
-.section-frame {
-  --frame: min(72rem, 100% - 1rem);
-  --line: color-mix(in srgb, var(--foreground) 13%, transparent);
-  position: relative;
-}
-
-.section-frame::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  left: calc((100% - var(--frame)) / 2);
-  width: var(--frame);
-  border-inline: 1px solid var(--line);
-  pointer-events: none;
-}
-
-/* Inside the rails the backdrop is dimmed, so content sits on a calm surface. */
-.section-frame > section:not(#top) {
-  --veil: color-mix(in srgb, var(--background) 82%, transparent);
-  background: linear-gradient(var(--veil), var(--veil)) center / var(--frame) 100% no-repeat;
-}
-
-.frame-rule {
-  display: block;
-  position: relative;
-  width: var(--frame);
-  height: 1px;
-  margin-inline: auto;
-  /* The line itself, plus a diamond centred on each end. */
-  background:
-    linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
-}
-
-.frame-rule::before,
-.frame-rule::after {
-  content: "";
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  rotate: 45deg;
-  border: 1px solid var(--line);
-  background: var(--background);
-}
-
-.frame-rule::before,
-.frame-rule::after {
-  top: -3px;
-}
-
-.frame-rule::before { left: -3px; }
-.frame-rule::after { right: -3px; }

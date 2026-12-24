@@ -10,23 +10,39 @@ export interface Period {
 }
 
 const MONTHS: Record<Locale, readonly string[]> = {
-  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-  id: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+  en: [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ],
+  id: [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ]
 };
 
-const PRESENT: Record<Locale, string> = { en: "Present", id: "Sekarang" };
+const WORDS: Record<Locale, { to: string; now: string }> = {
+  en: { to: "to", now: "now" },
+  id: { to: "sampai", now: "sekarang" }
+};
 
-function formatMonth(value: YearMonth, locale: Locale): string {
+function parts(value: YearMonth, locale: Locale): { month: string; year: string } {
   const [year, month] = value.split("-");
   const name = MONTHS[locale][Number(month) - 1];
   if (!name) throw new Error(`Invalid month in period: ${value}`);
-  return `${name} ${year}`;
+  return { month: name, year };
 }
 
-/** `Jan 2026 — Present` / `Jan 2026 — Sekarang`, or a single month on its own. */
+/**
+ * A period in words: "January 2026 to now", "Februari sampai Juni 2026", or a
+ * single month. The year appears once when both months share it.
+ */
 export function formatPeriod(period: Period, locale: Locale): string {
-  const start = formatMonth(period.start, locale);
-  if (period.end === period.start) return start;
-  const end = period.end === "present" ? PRESENT[locale] : formatMonth(period.end, locale);
-  return `${start} — ${end}`;
+  const start = parts(period.start, locale);
+  const { to, now } = WORDS[locale];
+  if (period.end === "present") return `${start.month} ${start.year} ${to} ${now}`;
+
+  const end = parts(period.end, locale);
+  if (period.end === period.start) return `${end.month} ${end.year}`;
+  const from = start.year === end.year ? start.month : `${start.month} ${start.year}`;
+  return `${from} ${to} ${end.month} ${end.year}`;
 }
