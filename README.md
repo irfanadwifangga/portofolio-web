@@ -75,6 +75,7 @@ tests/                    Unit tests, run by Node
 | Domain, name, location, profile links | `lib/site.ts` |
 | Product pictures | `public/project/`, as WebP |
 | Colours | `app/globals.css`, and `lib/tones.ts` for the social cards |
+| Icon | `app/icon.svg`. `app/favicon.ico`, `app/apple-icon.png` and `public/icon-*.png` are pictures of it, so draw them again after a change |
 
 Structured data, the sitemap, metadata and social cards are built from these
 files, so they need no edits of their own.
@@ -168,7 +169,7 @@ bun run start -p 3300
 | Command | What it does |
 | --- | --- |
 | `bun run audit:layout` | At window sizes from a small phone to a large screen: nothing scrolls sideways, every product fits its panel, and the menu, links, Tab key and back button end up in the right place. What moves arrives, and stays still for visitors who prefer less motion. Also that no page loads anything from another host |
-| `bun run audit:theme` | In both themes at three widths: the contrast of every text, the theme button, and errors in the console. Puts a screenshot of every section in `.theme-audit/` |
+| `bun run audit:theme` | In both themes at three widths: the contrast of every text, the colours of the scrollbars, the theme button, and errors in the console. Puts a screenshot of every section in `.theme-audit/` |
 | `bun run perf:probe` | Measures loading, scrolling and idle cost, writes `.perf/report.json`, and fails when a first visit costs more than the limits at the top of the script. Run it on its own |
 
 They use Microsoft Edge. Set `BROWSER_PATH` for another Chromium browser.

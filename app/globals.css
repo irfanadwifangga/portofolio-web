@@ -329,6 +329,15 @@
     color: var(--foreground);
   }
 
+  /* Scrollbars in the ink of their block. Inside the page the track is
+     see-through, because a solid one covers the round corners of its box. */
+  :root {
+    scrollbar-color: var(--foreground) var(--background);
+  }
+  [data-tone] {
+    scrollbar-color: var(--foreground) transparent;
+  }
+
   a {
     text-decoration-line: underline;
     text-decoration-thickness: 2px;

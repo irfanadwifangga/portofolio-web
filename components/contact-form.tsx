@@ -19,8 +19,9 @@ type Errors = Partial<Record<Field, string>>;
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
+/** Focus thickens the field's own line; the page's ring around it is too heavy here. */
 const CONTROL =
-  "min-h-13 w-full rounded-2xl border-2 border-field bg-transparent px-4 py-3 aria-invalid:border-error";
+  "min-h-13 w-full rounded-2xl border border-field bg-transparent px-4 py-3 -outline-offset-1 focus-visible:outline-2 aria-invalid:border-error";
 
 export function ContactForm({
   locale,

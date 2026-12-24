@@ -1,9 +1,10 @@
 // Browser audit for the light and dark themes.
 //
 // On the home page, two case studies and the 404 page, in both themes and
-// languages and at three widths, it checks the contrast of every text and that
-// the console stays empty. It also checks that the theme button does what it
-// should, and takes a screenshot of every section to look at.
+// languages and at three widths, it checks the contrast of every text, the
+// colours of the scrollbars, and that the console stays empty. It also checks
+// that the theme button does what it should, and takes a screenshot of every
+// section to look at.
 //
 // Usage: bun run build && bun run start -p 3300    (second terminal)
 //        bun run audit:theme [baseUrl]
@@ -96,6 +97,26 @@ function textsIn(selector) {
   return texts;
 }
 
+/** Every box that can scroll, the page itself first: the colours of its
+    scrollbar, and those of the block it is in. */
+function scrollbars() {
+  const root = document.documentElement;
+  // The page's scrollbar belongs to the root, its colours are on the body.
+  const styleOf = (el) => getComputedStyle(el === root ? document.body : el);
+  const seeThrough = "rgba(0, 0, 0, 0)";
+  const paper = (el) => {
+    const { backgroundColor } = styleOf(el);
+    return backgroundColor === seeThrough ? paper(el.parentElement) : backgroundColor;
+  };
+  return [root, ...document.querySelectorAll("body *")]
+    .filter((el) => el === root || /auto|scroll/.test(getComputedStyle(el).overflowY))
+    .map((el) => ({
+      name: el.localName,
+      bar: getComputedStyle(el).scrollbarColor.replace(seeThrough, paper(el)),
+      block: `${styleOf(el).color} ${paper(el)}`
+    }));
+}
+
 /** Waits for the pictures on the screen. */
 function picturesShown() {
   const shown = [...document.images].filter((image) => {
@@ -117,6 +138,12 @@ async function auditTexts(page, where, selector) {
     const required = large ? LARGE_TEXT_MIN : TEXT_MIN;
     report.textsChecked++;
     if (ratio < required) report.contrast.push({ where, tone, text, ratio: Number(ratio.toFixed(2)), required });
+  }
+}
+
+async function auditScrollbars(page, where) {
+  for (const { name, bar, block } of await page.evaluate(call(scrollbars))) {
+    check(`${where}: the scrollbar of <${name}> has the colours of its block`, bar === block, { bar, block });
   }
 }
 
@@ -169,6 +196,7 @@ async function auditPage(page, theme, size, { name, path, home, missing }) {
   if (missing) check(`${where}: it shows its own language`, state.lang === missing && state.languagesShown === missing, state);
 
   await auditTexts(page, where, "body");
+  await auditScrollbars(page, where);
   if (home) await shootHome(page, where);
   else await shootWhole(page, where);
 }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- The first three product panels, each sliding over the one before, with the
+       round corner of the product pictures. Every straight edge is on a grid of
+       4, so the icon is sharp at 16, 20, 24 and 32px. -->
+  <path fill="#7ccdd6" d="M0 0h16v16H0z"/>
+  <path fill="#ff9a08" d="M4 6a2 2 0 0 1 2-2h10v12H4z"/>
+  <path fill="#612cbc" d="M8 10a2 2 0 0 1 2-2h6v8H8z"/>
+</svg>
