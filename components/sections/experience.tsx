@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/i18n/locales";
 export function Experience({ locale }: { locale: Locale }) {
   return (
     <section id="experience" className="wrap pt-section">
-      <h2 className="type-title">{getDictionary(locale).sections.experience}</h2>
+      <h2 data-arrives className="type-title">{getDictionary(locale).sections.experience}</h2>
       <ol className="mt-12 narrow:mt-8">
         {experience.map((entry) => (
           <li

@@ -1,8 +1,8 @@
 # irfana.tech
 
 The portfolio of Irfana Dwi Fangga, fullstack developer in Jakarta, in English
-at `/` and Indonesian at `/id`. Built with Next.js 16 (App Router), TypeScript
-and Tailwind CSS v4.
+at `/` and Indonesian at `/id`. Built with Next.js 16 (App Router), TypeScript,
+Tailwind CSS v4 and Motion.
 
 - **Home page**: one full-screen panel in its own colour for each product, then
   experience, tech stack and contact.
@@ -55,7 +55,7 @@ app/(en)/                 English pages: home, case studies, social cards
 app/id/                   The same in Indonesian
 app/global-not-found.tsx  The 404 page, in both languages
 app/actions/              The server action behind the contact form
-app/globals.css           Colours, type and the product panels
+app/globals.css           Colours, type, the product panels and the opening
 assets/fonts/             The font file the social cards are drawn with
 components/               Shared parts of the pages
 components/sections/      The sections of the home page
@@ -121,6 +121,23 @@ the system again.
 Use the colour names (`bg-background`, `text-muted`), never a colour value.
 `bun run check:colors` fails on a value outside the few files that need one.
 
+## Movement
+
+On the home page, type widens into its place: the name once, when the page opens,
+and the other titles while they scroll into view. Archivo has an axis for its
+width, so the letters themselves change. Everything else answers the scrolling or
+a click.
+
+| What | Where |
+| --- | --- |
+| The opening, marked with `data-opens` | `app/globals.css` |
+| The product panels, and titles marked with `data-arrives` | `components/scroll-motion.tsx` |
+| The payment notifications in the case study | `components/payment-simulation.tsx` |
+
+The last two use [Motion](https://motion.dev). All of it plays towards the page as
+it looks without any movement. That is also what visitors get who prefer less
+motion, or whose browser runs no JavaScript.
+
 ## Spam check
 
 Turnstile loads when a visitor first uses the form, so nobody who only reads the
@@ -150,7 +167,7 @@ bun run start -p 3300
 
 | Command | What it does |
 | --- | --- |
-| `bun run audit:layout` | At window sizes from a small phone to a large screen: nothing scrolls sideways, every product fits its panel, and the menu, links, Tab key and back button end up in the right place. Also that no page loads anything from another host |
+| `bun run audit:layout` | At window sizes from a small phone to a large screen: nothing scrolls sideways, every product fits its panel, and the menu, links, Tab key and back button end up in the right place. What moves arrives, and stays still for visitors who prefer less motion. Also that no page loads anything from another host |
 | `bun run audit:theme` | In both themes at three widths: the contrast of every text, the theme button, and errors in the console. Puts a screenshot of every section in `.theme-audit/` |
 | `bun run perf:probe` | Measures loading, scrolling and idle cost, writes `.perf/report.json`, and fails when a first visit costs more than the limits at the top of the script. Run it on its own |
 

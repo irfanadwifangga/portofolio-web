@@ -27,11 +27,13 @@ function Panel({ project, locale, first }: { project: Project; locale: Locale; f
   return (
     <>
       {/* A pinned panel reports where it is stuck, not where it starts, so
-          links to a product point at this empty element in front of it. */}
-      <div id={id} />
+          links to a product point at this empty element in front of it. What
+          moves follows it too, and for that it needs a height. */}
+      <div id={id} className="-mb-px h-px" />
       <article data-panel data-tone={id} aria-labelledby={titleId} className="panel">
         <h2
           id={titleId}
+          data-opens={first || undefined}
           className="type-title col-span-full pb-7 whitespace-nowrap short:pb-4 narrow:pb-3.5">
           {project.name[locale]}
         </h2>

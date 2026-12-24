@@ -1,7 +1,9 @@
 // Checks in a real browser what the unit tests cannot see. On the home pages:
 // that the text of every product panel fits its screen, that every address
-// opens at its own panel, that Back returns to it, and that the keyboard never
-// lands on something another panel is covering. On every page in the sitemap:
+// opens at its own panel, that Back returns to it, that the keyboard never
+// lands on something another panel is covering, and that what moves ends up in
+// its place, or does not move at all for visitors who prefer less motion. On
+// every page in the sitemap:
 // its language, title, address and width, and that it loads nothing from
 // anywhere else.
 //
@@ -18,9 +20,13 @@ const SECTIONS = ["experience", "stack", "contact"];
 
 /** Chrome notes how far a page is scrolled about a second after it stopped, and Back returns to that. */
 const SCROLL_SAVED_MS = 1200;
+/** Tabbing through the form would otherwise load the spam check. */
+const BLOCKED = ["*challenges.cloudflare.com*"];
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844, mobile: true };
+/** Too low to pin a panel, so they scroll like any other block. */
+const PHONE_ON_ITS_SIDE = { width: 844, height: 390, mobile: true };
 const SIZES = [
   { width: 1920, height: 1080 },
   DESKTOP,
@@ -36,8 +42,8 @@ const SIZES = [
   { width: 360, height: 640, mobile: true },
   { width: 360, height: 560, mobile: true },
   { width: 320, height: 568, mobile: true },
-  // A phone on its side, and a desktop page zoomed to 200%.
-  { width: 844, height: 390, mobile: true },
+  PHONE_ON_ITS_SIDE,
+  // A desktop page zoomed to 200%.
   { width: 720, height: 450 }
 ];
 
@@ -167,6 +173,47 @@ function buttonProblem() {
   return button === colorOf("#contact") ? `the menu button is ${button} on a section of the same colour` : null;
 }
 
+/** Scrolls until the third panel has come this far: 0 is just below the window, 1 is at its place. */
+async function bringPanel(arrival) {
+  const start = document.querySelectorAll("[data-panel]")[2].previousElementSibling;
+  scrollTo({ top: scrollY + start.getBoundingClientRect().top - innerHeight * (1 - arrival), behavior: "instant" });
+  for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+  const [, below, panel] = document.querySelectorAll("[data-panel]");
+  return {
+    stretch: parseFloat(getComputedStyle(panel.querySelector("h2")).fontStretch),
+    picture: Math.round(panel.querySelector("picture").getBoundingClientRect().right - panel.getBoundingClientRect().right),
+    below: Math.round((100 * below.getBoundingClientRect().width) / below.offsetWidth)
+  };
+}
+
+/** Scrolls until a section's heading is this far down the window, and says how wide its type is. */
+async function headingStretch(id, place) {
+  const heading = document.querySelector(`#${id} h2`);
+  scrollTo({ top: scrollY + heading.getBoundingClientRect().top - innerHeight * place, behavior: "instant" });
+  for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+  return parseFloat(getComputedStyle(heading).fontStretch);
+}
+
+/** Runs before the page does: how the name looks in every frame of the first two seconds. */
+function recordOpening() {
+  window.openingFrames = [];
+  const look = () => {
+    const name = document.querySelector("h1");
+    if (name) {
+      const { fontStretch, opacity, visibility } = getComputedStyle(name);
+      const text = document.createRange();
+      text.selectNodeContents(name);
+      window.openingFrames.push({
+        stretch: parseFloat(fontStretch),
+        width: Math.round(text.getBoundingClientRect().width),
+        shown: opacity === "1" && visibility === "visible"
+      });
+    }
+    if (performance.now() < 2000) requestAnimationFrame(look);
+  };
+  look();
+}
+
 function landingProblem(id) {
   const target = document.getElementById(id);
   if (!target) return `there is no #${id}`;
@@ -210,6 +257,110 @@ async function auditPage(page, address) {
   check(pathname, [...outside.get(page)].map((host) => `it loads something from ${host}`));
 }
 
+const lessMotion = (page, on) =>
+  page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: on ? "reduce" : "" }] });
+
+/** Titles widen and pictures move in while something scrolls into place, and then everything is where it belongs. */
+async function auditMovement(page, path, size, timelines = true) {
+  const where = `${path} at ${size.width}x${size.height}, movement${timelines ? "" : " without scroll timelines"}`;
+  const pinned = size !== PHONE_ON_ITS_SIDE;
+  await resize(page, size);
+  // Firefox and older versions of Safari do not have them, and there Motion counts along itself.
+  const source = timelines ? "" : "delete window.ViewTimeline; delete window.ScrollTimeline;";
+  const { identifier } = await page.send("Page.addScriptToEvaluateOnNewDocument", { source });
+  await open(page, path);
+  await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+
+  const halfway = await page.evaluate(call(bringPanel, 0.5));
+  check(`${where}, halfway`, [
+    (halfway.stretch < 70 || halfway.stretch > 105) && `the title is at ${halfway.stretch}% of its normal width`,
+    halfway.picture <= 0 && "the picture is already in its place",
+    pinned && (halfway.below < 95 || halfway.below > 99) && `the panel below is at ${halfway.below}% of its size`,
+    !pinned && halfway.below !== 100 && `the panel above it shrinks to ${halfway.below}%`
+  ]);
+  const { below: untouched } = await page.evaluate(call(bringPanel, 0));
+  check(`${where}, before it comes`, untouched !== 100 && `the panel in view is at ${untouched}% of its size`);
+  check(`${where}, halfway, sideways scroll`, await page.evaluate(call(sidewaysProblem)));
+  const arrived = await page.evaluate(call(bringPanel, 1));
+  check(`${where}, arrived`, [
+    arrived.stretch !== 112 && `the title stops at ${arrived.stretch}%`,
+    arrived.picture !== 0 && `the picture stops ${arrived.picture}px off`
+  ]);
+  for (const id of SECTIONS) {
+    const entering = await page.evaluate(call(headingStretch, id, 0.95));
+    check(`${where}, #${id}`, entering > 80 && `its heading comes in at ${entering}%`);
+    const read = await page.evaluate(call(headingStretch, id, 0.4));
+    check(`${where}, #${id}`, read !== 112 && `its heading stops at ${read}%`);
+  }
+
+  if (size === PHONE) {
+    await resize(page, PHONE_ON_ITS_SIDE);
+    const { below } = await page.evaluate(call(bringPanel, 0.5));
+    check(`${where}, then turned on its side`, below !== 100 && `the panel above it shrinks to ${below}%`);
+    await resize(page, size);
+  }
+
+  await lessMotion(page, true);
+  const still = await page.evaluate(call(bringPanel, 0.5));
+  check(`${where}, less motion`, [
+    still.stretch !== 112 && `the title still moves (${still.stretch}%)`,
+    still.picture !== 0 && "the picture still moves",
+    still.below !== 100 && "the panel below still moves"
+  ]);
+  await lessMotion(page, false);
+}
+
+/** The name is there from the first frame, and widens to its place. */
+async function auditOpening(page, path, size) {
+  const where = `${path} at ${size.width}px, opening`;
+  const full = size === DESKTOP ? 116 : 108;
+  await resize(page, size);
+  const { identifier } = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${recordOpening})()` });
+  for (const less of [false, true]) {
+    await lessMotion(page, less);
+    await open(page, path);
+    await sleep(1800);
+    const frames = await page.evaluate("window.openingFrames");
+    const [first, last] = [frames.at(0)?.stretch, frames.at(-1)?.stretch];
+    check(where, frames.some((frame) => !frame.shown) && "the name is hidden at first");
+    check(where, last !== full && `the name stops at ${last}%`);
+    check(where, less ? first !== full && "the name moves although less motion is wanted" : !(first < 90) && `the name starts at ${first}%`);
+  }
+  await lessMotion(page, false);
+  await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+}
+
+/** Without JavaScript nothing moves, and everything is in its place. */
+async function auditWithoutScripts(page) {
+  const where = "/id without JavaScript";
+  await resize(page, DESKTOP);
+  await page.send("Emulation.setScriptExecutionDisabled", { value: true });
+  await page.send("Page.navigate", { url: new URL("/id", BASE).href });
+  await sleep(2000);
+  const { title, stretches, pictures } = await page.evaluate(`({
+    title: document.querySelector("h1")?.textContent ?? "",
+    stretches: [...document.querySelectorAll("h1, h2")].map((el) => getComputedStyle(el).fontStretch),
+    pictures: [...document.querySelectorAll("picture")].filter((el) => el.getBoundingClientRect().right > el.closest("[data-panel]").getBoundingClientRect().right).length
+  })`);
+  await page.send("Emulation.setScriptExecutionDisabled", { value: false });
+  check(where, !title && "the page is empty");
+  check(where, stretches.join() !== ["116%", ...Array(8).fill("112%")].join() && `its headings are ${stretches.join(", ")} wide`);
+  check(where, pictures > 0 && `${pictures} pictures are off their place`);
+}
+
+/** On a slow connection the name opens before its font is there, and the one that stands in has a single width. */
+async function auditOpeningWithoutFont(page, path, size) {
+  await resize(page, size);
+  await page.send("Network.setBlockedURLs", { urls: [...BLOCKED, "*.woff2*"] });
+  const { identifier } = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${recordOpening})()` });
+  await open(page, path);
+  await sleep(1800);
+  const widths = new Set(await page.evaluate("window.openingFrames.map((frame) => frame.width)"));
+  check(`${path} at ${size.width}px, opening without the font`, widths.size !== 1 && `the name jumps between ${[...widths].join(", ")}px`);
+  await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  await page.send("Network.setBlockedURLs", { urls: BLOCKED });
+}
+
 async function auditSimulation(page, path) {
   const numbers = `[...document.querySelectorAll("[data-simulation] b")].map((el) => el.textContent).join(" and ")`;
   const tops = `[...document.querySelectorAll("[data-simulation] b")].map((el) => Math.round(el.getBoundingClientRect().top))`;
@@ -221,24 +372,51 @@ async function auditSimulation(page, path) {
     check(`${path} at ${size.width}x${size.height}, simulation`, received !== given && "its two numbers are not level");
   }
   await resize(page, PHONE);
-  const steps = [
-    [null, "3 and 1"],
-    [1, "4 and 1"], // the same payment again
-    [2, "5 and 1"], // a fake one
-    [3, "0 and 0"], // a new order
-    [2, "1 and 0"],
-    [1, "2 and 1"]
-  ];
-  for (const [button, expected] of steps) {
-    if (button) {
-      const selector = `[data-simulation] button:nth-of-type(${button})`;
-      await page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.scrollIntoView({ block: "center", behavior: "instant" })`);
-      await click(page, selector);
-      await sleep(100);
-    }
-    const shown = await page.evaluate(numbers);
-    check(`${path}, simulation`, shown !== expected && `it shows "${shown}" instead of "${expected}"`);
-  }
+  const [SEND, SEND_FAKE, NEW_ORDER] = [1, 2, 3].map((n) => `[data-simulation] button:nth-of-type(${n})`);
+  const flying = `document.querySelectorAll("[data-simulation] [data-token]").length`;
+  const landed = async () => {
+    for (let i = 0; i < 40 && (await page.evaluate(flying)) > 0; i++) await sleep(50);
+  };
+  const shows = async (when, expected, tokens) => {
+    const [shown, inTheAir] = await page.evaluate(`[${numbers}, ${flying}]`);
+    check(`${path}, simulation, ${when}`, [
+      shown !== expected && `it shows "${shown}" instead of "${expected}"`,
+      inTheAir !== tokens && `${inTheAir} notifications are on their way instead of ${tokens}`
+    ]);
+  };
+  await page.evaluate(`document.querySelector(${JSON.stringify(SEND)}).scrollIntoView({ block: "center", behavior: "instant" })`);
+
+  await shows("at first", "3 and 1", 0);
+  await click(page, SEND);
+  await shows("the same payment again", "4 and 1", 1);
+  await landed();
+  await shows("the same payment, after it was stopped", "4 and 1", 0);
+  await click(page, SEND_FAKE);
+  await shows("a fake one", "5 and 1", 1);
+  await landed();
+  await shows("a fake one, after it was refused", "5 and 1", 0);
+  await click(page, NEW_ORDER);
+  await click(page, SEND);
+  await shows("a first payment on its way", "1 and 0", 1);
+  await landed();
+  await shows("a first payment, after it got there", "1 and 1", 0);
+  await click(page, NEW_ORDER);
+  for (let i = 0; i < 3; i++) await click(page, SEND);
+  await shows("three at once", "3 and 0", 3);
+  check(`${path}, simulation, three at once`, await page.evaluate(call(sidewaysProblem)));
+  await landed();
+  await shows("three at once, after they got there", "3 and 1", 0);
+  await click(page, NEW_ORDER);
+  await click(page, SEND);
+  await click(page, NEW_ORDER);
+  await shows("a new order while one is on its way", "0 and 0", 0);
+  await sleep(800);
+  await shows("a while after that", "0 and 0", 0);
+
+  await lessMotion(page, true);
+  await click(page, SEND);
+  await shows("with less motion", "1 and 1", 0);
+  await lessMotion(page, false);
 }
 
 /** Addresses that are not pages: where they lead, or that they say so. */
@@ -357,8 +535,7 @@ async function auditBack(page, path, size) {
 
 async function prepare(page) {
   await page.send("Network.enable");
-  // Tabbing through the form would otherwise load the spam check.
-  await page.send("Network.setBlockedURLs", { urls: ["*challenges.cloudflare.com*"] });
+  await page.send("Network.setBlockedURLs", { urls: BLOCKED });
   page.on("Network.requestWillBeSent", ({ request }) => {
     const { protocol, host } = new URL(request.url);
     if (protocol.startsWith("http") && host !== new URL(BASE).host) outside.get(page)?.add(host);
@@ -377,6 +554,12 @@ async function main() {
     ...[auditMenu, auditAddresses].flatMap((audit) => views.map((view) => (page) => audit(page, ...view))),
     ...[false, true].flatMap((backwards) => views.map((view) => (page) => auditKeyboard(page, ...view, backwards))),
     ...views.map((view) => (page) => auditBack(page, ...view)),
+    ...[...views, ["/id", PHONE_ON_ITS_SIDE], ["/id", DESKTOP, false], ["/id", PHONE, false]].map(
+      (view) => (page) => auditMovement(page, ...view)
+    ),
+    ...views.map((view) => (page) => auditOpening(page, ...view)),
+    ...views.map((view) => (page) => auditOpeningWithoutFont(page, ...view)),
+    auditWithoutScripts,
     ...addresses.map((address) => (page) => auditPage(page, address)),
     ...["/work/seria-payments", "/id/work/seria-payments"].map((path) => (page) => auditSimulation(page, path)),
     auditOtherAddresses

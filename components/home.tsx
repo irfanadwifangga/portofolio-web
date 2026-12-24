@@ -1,4 +1,5 @@
 import { Footer } from "@/components/footer";
+import { ScrollMotion } from "@/components/scroll-motion";
 import { SectionMenu } from "@/components/section-menu";
 import { Contact } from "@/components/sections/contact";
 import { Experience } from "@/components/sections/experience";
@@ -22,6 +23,7 @@ export function Home({ locale }: { locale: Locale }) {
 
   return (
     <>
+      <ScrollMotion />
       <ProfileData locale={locale} />
       <SiteHeader
         home
