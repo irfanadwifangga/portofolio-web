@@ -6,8 +6,8 @@ import { animate } from "motion/mini";
 
 /**
  * What moves while the home page scrolls: titles widen into their place,
- * pictures come in from the edge they touch in the end, and a panel steps back
- * while the next one slides over it.
+ * pictures come in from the edge they touch in the end, and the hero and the
+ * panels step back while the next panel slides over them.
  *
  * All of it plays towards the page as it looks without this component. Motion
  * hands it to the browser's own scroll timelines where there are any, so no
@@ -15,6 +15,7 @@ import { animate } from "motion/mini";
  */
 export function ScrollMotion() {
   useEffect(() => {
+    const hero = document.querySelector<HTMLElement>("[data-hero]");
     const panels = [...document.querySelectorAll<HTMLElement>("[data-panel]")];
     const headings = document.querySelectorAll<HTMLElement>("[data-arrives]");
     const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -44,13 +45,19 @@ export function ScrollMotion() {
 
       panels.forEach((panel, i) => {
         // A pinned panel stays in place, so the empty element in front of it
-        // tells how far it has come. The first one is there from the start.
+        // tells how far it has come.
         const marker = panel.previousElementSibling;
-        if (i === 0 || !marker) return;
-        along(marker, animate(panel.querySelector("h2"), { fontStretch: ["62%", "112%"] }));
-        along(marker, animate(panel.querySelector("picture"), { translate: ["24%", "0%"] }));
+        const below = panels[i - 1] ?? hero;
+        if (!marker || !below) return;
+        // The first one is already part of the way up when the page opens, so it
+        // moves from there, and from how app/globals.css draws it (null).
+        const place = marker.getBoundingClientRect().top + scrollY;
+        const begin = i === 0 ? Math.max(0, 1 - place / innerHeight) : 0;
+        const [narrow, aside] = i === 0 ? [null, null] : ["62%", "24%"];
+        along(marker, animate(panel.querySelector("h2"), { fontStretch: [narrow, null, "112%"] }, { times: [0, begin, 1] }));
+        along(marker, animate(panel.querySelector("picture"), { translate: [aside, null, "0%"] }, { times: [0, begin, 1] }));
         // Not at once: on phones the next panel already shows a little below one at rest.
-        if (pinned) along(marker, animate(panels[i - 1], { scale: [1, 1, 0.93] }, { times: [0, 0.2, 1] }));
+        if (pinned) along(marker, animate(below, { scale: [1, 1, 0.93] }, { times: [0, Math.max(0.2, begin), 1] }));
       });
       headings.forEach((heading) => {
         // Full width halfway up the window, where it is read.

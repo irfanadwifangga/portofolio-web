@@ -12,6 +12,7 @@
 // Exits 1 on any failure.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { needServer } from "./lib/audited-server.mjs";
 import { call, inWindows, launch, resize, sleep, visit } from "./lib/cdp.mjs";
 import { composite, contrast } from "./lib/contrast.mjs";
 
@@ -48,6 +49,13 @@ const report = { target: BASE, textsChecked: 0, screenshots: 0, contrast: [], be
 const check = (name, pass, detail) => report.behaviour.push({ name, pass: Boolean(pass), detail });
 
 /* ------------------------------ In-page functions ------------------------------ */
+
+/** The colour of the open menu where it begins, and that of the closing section, which it covers. */
+function menuEdge(menu) {
+  const { left } = document.querySelector(menu).getBoundingClientRect();
+  const edge = document.elementFromPoint(left + 1, innerHeight / 2).closest("[data-tone]");
+  return [edge, document.getElementById("contact")].map((el) => getComputedStyle(el).backgroundColor);
+}
 
 /** Every visible text in a part of the page, with its colour and what is behind it. */
 function textsIn(selector) {
@@ -163,11 +171,10 @@ async function shootHome(page, where) {
     await shoot(page, `${where}-${id}`);
   }
   await page.evaluate(`document.querySelector("${MENU_BUTTON}").click()`);
-  await sleep(100);
+  await sleep(1500); // the menu slides in, and its names after it
   await auditTexts(page, `${where}, menu`, MENU);
-  const backgrounds = `["${MENU}", "#contact"].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)`;
-  const [menu, behind] = await page.evaluate(backgrounds);
-  check(`${where}: the menu stands out from what it covers`, menu !== behind, menu);
+  const [edge, behind] = await page.evaluate(call(menuEdge, MENU));
+  check(`${where}: the menu stands out from what it covers`, edge !== behind, edge);
   await shoot(page, `${where}-menu`);
 }
 
@@ -329,6 +336,7 @@ function print(title, rows, format) {
 }
 
 async function main() {
+  await needServer(BASE);
   mkdirSync(OUT, { recursive: true });
   // The home pages take longest, so they go first.
   const jobs = PAGES.flatMap((target) =>

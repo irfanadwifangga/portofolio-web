@@ -1,22 +1,25 @@
 // Checks in a real browser what the unit tests cannot see. On the home pages:
 // that the text of every product panel fits its screen, that every address
-// opens at its own panel, that Back returns to it, that the keyboard never
-// lands on something another panel is covering, and that what moves ends up in
-// its place, or does not move at all for visitors who prefer less motion. On
-// every page in the sitemap:
-// its language, title, address and width, and that it loads nothing from
-// anywhere else.
+// opens at its own panel, that Back returns to it, that the menu slides in and
+// fits its screen, that the keyboard never lands on something another panel is
+// covering, and that what moves ends up in its place, or does not move at all
+// for visitors who prefer less motion. On every page in the sitemap: its
+// language, title, address and width, and that it loads nothing from anywhere
+// else.
 //
 // Usage: bun run build && bun run start -p 3300    (second terminal)
 //        bun run audit:layout [baseUrl]
 // Exits 1 on any failure. It changes nothing, and no message is ever sent.
 import { caseStudies } from "../lib/content.ts";
+import { needServer } from "./lib/audited-server.mjs";
 import { call, inWindows, launch, resize, sleep, visit } from "./lib/cdp.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3300";
 const HOMES = ["/", "/id"];
 const PRODUCTS = ["seria", "seria-store", "gm-workspace", "rstpos", "kaseto"];
 const SECTIONS = ["experience", "stack", "contact"];
+const MENU = "nav[data-section-menu]";
+const MENU_BUTTON = "[data-section-menu][popovertarget]";
 
 /** Chrome notes how far a page is scrolled about a second after it stopped, and Back returns to that. */
 const SCROLL_SAVED_MS = 1200;
@@ -24,6 +27,7 @@ const SCROLL_SAVED_MS = 1200;
 const BLOCKED = ["*challenges.cloudflare.com*"];
 
 const DESKTOP = { width: 1440, height: 900 };
+const TABLET = { width: 768, height: 1024, mobile: true };
 const PHONE = { width: 390, height: 844, mobile: true };
 /** Too low to pin a panel, so they scroll like any other block. */
 const PHONE_ON_ITS_SIDE = { width: 844, height: 390, mobile: true };
@@ -33,9 +37,11 @@ const SIZES = [
   // Two common laptops, less the browser's own bars.
   { width: 1366, height: 641 },
   { width: 1280, height: 593 },
+  // The first of them zoomed to 125%.
+  { width: 1093, height: 513 },
   { width: 1024, height: 768 },
   { width: 901, height: 700 },
-  { width: 768, height: 1024, mobile: true },
+  TABLET,
   PHONE,
   // The same phone with Safari's bars showing, then smaller ones.
   { width: 390, height: 664, mobile: true },
@@ -72,21 +78,28 @@ async function open(page, path) {
 const stillness = (page) => page.evaluate(call(scrollEnd));
 
 async function press(page, key, modifiers = 0) {
-  const code = { Tab: 9, Escape: 27 }[key];
+  const code = { Tab: 9, Escape: 27, " ": 32 }[key];
   const event = { key, code: key, windowsVirtualKeyCode: code, modifiers };
   await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...event });
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
 }
 
-/** Clicks the middle of the first match, the way a visitor would. */
-async function click(page, selector) {
+/** The middle of the first match. */
+async function middleOf(page, selector) {
   const point = await page.evaluate(`(() => {
     const el = document.querySelector(${JSON.stringify(selector)});
     const box = el && el.getClientRects()[0];
     return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;
   })()`);
-  if (!point) throw new Error(`nothing to click at ${selector}`);
-  const event = { ...point, button: "left", clickCount: 1 };
+  if (!point) throw new Error(`nothing to point at for ${selector}`);
+  return point;
+}
+
+const moveMouse = (page, point) => page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
+
+/** Clicks the middle of the first match, the way a visitor would. */
+async function click(page, selector) {
+  const event = { ...(await middleOf(page, selector)), button: "left", clickCount: 1 };
   await page.send("Input.dispatchMouseEvent", { type: "mousePressed", ...event });
   await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...event });
 }
@@ -135,6 +148,9 @@ function panelProblems() {
   const problems = [];
   const panels = [...document.querySelectorAll("[data-panel]")];
   if (panels.length !== 5) problems.push(`${panels.length} panels instead of 5`);
+  const hero = document.querySelector("[data-hero]");
+  const below = Math.round(scrollY + hero.getBoundingClientRect().bottom - innerHeight);
+  if (getComputedStyle(hero).position === "sticky" && below > 0) problems.push(`${below}px of the opening can never be seen`);
   for (const panel of panels) {
     const name = panel.dataset.tone;
     const box = panel.getBoundingClientRect();
@@ -167,22 +183,117 @@ function panelAtTop() {
 }
 
 /** The closing section is black in both themes, and the menu button must stand out on it. */
-function buttonProblem() {
+function buttonProblem(selector) {
   const colorOf = (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor;
-  const button = colorOf("[data-section-menu][popovertarget]");
+  const button = colorOf(selector);
   return button === colorOf("#contact") ? `the menu button is ${button} on a section of the same colour` : null;
 }
 
-/** Scrolls until the third panel has come this far: 0 is just below the window, 1 is at its place. */
-async function bringPanel(arrival) {
-  const start = document.querySelectorAll("[data-panel]")[2].previousElementSibling;
-  scrollTo({ top: scrollY + start.getBoundingClientRect().top - innerHeight * (1 - arrival), behavior: "instant" });
+/** The menu button must not lie on the hero, so it waits until the first product is behind all of it. */
+async function openingProblem(button) {
+  const pill = document.querySelector(button);
+  const first = document.querySelector("[data-panel]").previousElementSibling;
+  scrollTo({ top: 0, behavior: "instant" });
+  const end = first.getBoundingClientRect().top;
+  for (let y = 0; y <= end; y += 24) {
+    scrollTo({ top: y, behavior: "instant" });
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    if (getComputedStyle(pill).visibility !== "visible") continue;
+    const above = Math.round(first.getBoundingClientRect().top - pill.getBoundingClientRect().top);
+    if (above > 0) return `the menu button still lies on the hero at ${y}px, with ${above}px of it`;
+  }
+  return null;
+}
+
+/** Notes from now on, frame by frame, how much of the menu's last colour is in the window, and where a name is. */
+function recordMenu(menu) {
+  const frames = [];
+  window.menuFrames = frames;
+  const last = [...document.querySelectorAll(`${menu} [data-tone]`)].at(-1);
+  const row = document.querySelector(`${menu} li:nth-child(3)`);
+  const link = row.querySelector("a");
+  const name = document.createRange();
+  name.selectNodeContents(link);
+  const look = () => {
+    if (window.menuFrames !== frames) return;
+    const box = last.getClientRects()[0];
+    const { left, width, top, height } = name.getBoundingClientRect();
+    const middle = top + height / 2;
+    frames.push({
+      shown: box ? Math.max(0, Math.round(innerWidth - box.left)) : 0,
+      width: Math.round(width),
+      top: Math.round(top),
+      astray: middle > row.getBoundingClientRect().bottom && link.contains(document.elementFromPoint(left + 4, middle))
+    });
+    requestAnimationFrame(look);
+  };
+  look();
+}
+
+/** The open menu: it fills the right side, and everything in it can be read and reached. */
+function menuProblems(menu, button, products) {
+  const problems = [];
+  const nav = document.querySelector(menu);
+  const box = nav.getBoundingClientRect();
+  if (box.top > 0 || box.bottom < innerHeight || Math.round(box.right) !== document.documentElement.clientWidth) {
+    problems.push("it does not fill the right side of the window");
+  }
+  const shown = [...nav.querySelectorAll("a, button")].filter((el) => el.getClientRects().length);
+  const closing = shown.filter((el) => el.tagName === "BUTTON");
+  if (closing.length !== 1) return [`it has ${closing.length} close buttons`];
+  const [open, close] = [document.querySelector(button), closing[0]].map((el) => el.getBoundingClientRect());
+  const off = Math.round(Math.hypot(open.right - close.right, open.top - close.top));
+  if (off > 1) problems.push(`its close button lies ${off}px away from the menu button`);
+  for (const id of products) {
+    const row = nav.querySelector(`a[href="#${id}"]`);
+    row.scrollIntoView({ block: "nearest", behavior: "instant" });
+    const { top, height } = row.getBoundingClientRect();
+    const colours = [box.left + 2, box.right - 2].map((x) => document.elementFromPoint(x, top + height / 2)?.closest("[data-tone]")?.dataset.tone);
+    if (colours.some((colour) => colour !== id)) problems.push(`${id} lies on ${colours.join(" and ")} instead of its own colour`);
+  }
+  for (const el of shown) {
+    el.scrollIntoView({ block: "nearest", behavior: "instant" });
+    const name = `"${el.textContent.trim().slice(0, 40)}"`;
+    const area = el.getBoundingClientRect();
+    if (area.left < box.left || area.right > box.right || el.scrollWidth > el.clientWidth) problems.push(`${name} is too wide for it`);
+    const text = document.createRange();
+    text.selectNodeContents(el.firstChild);
+    if (text.getClientRects().length > 1) problems.push(`${name} breaks into two lines`);
+    const inSight = [area.top + 1, area.top + area.height / 2, area.bottom - 1].every((y) =>
+      el.contains(document.elementFromPoint(area.left + area.width / 2, y))
+    );
+    if (!inSight) problems.push(`${name} is covered or out of reach`);
+  }
+  return problems;
+}
+
+/** How high an entry of the menu is, how wide its name, and whether it is underlined. */
+function entrySize(menu, id) {
+  const link = document.querySelector(`${menu} a[href="#${id}"]`);
+  const text = document.createRange();
+  text.selectNodeContents(link);
+  return {
+    height: link.getBoundingClientRect().height,
+    name: text.getBoundingClientRect().width,
+    underlined: getComputedStyle(link).textDecorationLine === "underline"
+  };
+}
+
+/** Scrolls until a panel has come this far: 0 is where it starts, below the window or where the page opens, and 1 is its place. */
+async function bringPanel(index, arrival) {
+  const panels = document.querySelectorAll("[data-panel]");
+  const panel = panels[index];
+  const below = panels[index - 1] ?? document.querySelector("[data-hero]");
+  const place = scrollY + panel.previousElementSibling.getBoundingClientRect().top;
+  const start = Math.max(0, place - innerHeight);
+  scrollTo({ top: start + (place - start) * arrival, behavior: "instant" });
   for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
-  const [, below, panel] = document.querySelectorAll("[data-panel]");
+  const { width, top, height } = below.getBoundingClientRect();
   return {
     stretch: parseFloat(getComputedStyle(panel.querySelector("h2")).fontStretch),
     picture: Math.round(panel.querySelector("picture").getBoundingClientRect().right - panel.getBoundingClientRect().right),
-    below: Math.round((100 * below.getBoundingClientRect().width) / below.offsetWidth)
+    below: Math.round((100 * width) / below.offsetWidth),
+    middle: Math.round(top + height / 2)
   };
 }
 
@@ -194,19 +305,39 @@ async function headingStretch(id, place) {
   return parseFloat(getComputedStyle(heading).fontStretch);
 }
 
-/** Runs before the page does: how the name looks in every frame of the first two seconds. */
+/** The first panel comes up once: going to an address on the same page and Back must not start that again. */
+async function replayProblem() {
+  const panel = document.querySelector("[data-panel]");
+  location.hash = "projects";
+  for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+  history.back();
+  let furthest = 0;
+  for (let i = 0; i < 40; i++) {
+    await new Promise(requestAnimationFrame);
+    const below = panel.getBoundingClientRect().top - panel.previousElementSibling.getBoundingClientRect().top;
+    furthest = Math.max(furthest, Math.round(below));
+  }
+  return furthest > 0 ? `the first panel comes up again after Back, from ${furthest}px below` : null;
+}
+
+/** Runs before the page does: the name and the first panel in every frame of the first two seconds. */
 function recordOpening() {
   window.openingFrames = [];
   const look = () => {
     const name = document.querySelector("h1");
-    if (name) {
+    const panel = document.querySelector("[data-panel]");
+    if (name && panel?.querySelector("picture")) {
       const { fontStretch, opacity, visibility } = getComputedStyle(name);
-      const text = document.createRange();
-      text.selectNodeContents(name);
+      const { left, top } = name.getBoundingClientRect();
+      const box = panel.getBoundingClientRect();
       window.openingFrames.push({
-        stretch: parseFloat(fontStretch),
-        width: Math.round(text.getBoundingClientRect().width),
-        shown: opacity === "1" && visibility === "visible"
+        name: `${fontStretch} at ${Math.round(left)}, ${Math.round(top)}`,
+        shown: opacity === "1" && visibility === "visible",
+        scrolled: Math.round(scrollY),
+        // How far the panel is from where it belongs, which the empty element in front of it marks.
+        below: Math.round(box.top - panel.previousElementSibling.getBoundingClientRect().top),
+        title: getComputedStyle(panel.querySelector("h2")).fontStretch,
+        picture: Math.round(panel.querySelector("picture").getBoundingClientRect().right - box.right)
       });
     }
     if (performance.now() < 2000) requestAnimationFrame(look);
@@ -271,21 +402,26 @@ async function auditMovement(page, path, size, timelines = true) {
   await open(page, path);
   await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
 
-  const halfway = await page.evaluate(call(bringPanel, 0.5));
-  check(`${where}, halfway`, [
-    (halfway.stretch < 70 || halfway.stretch > 105) && `the title is at ${halfway.stretch}% of its normal width`,
-    halfway.picture <= 0 && "the picture is already in its place",
-    pinned && (halfway.below < 95 || halfway.below > 99) && `the panel below is at ${halfway.below}% of its size`,
-    !pinned && halfway.below !== 100 && `the panel above it shrinks to ${halfway.below}%`
-  ]);
-  const { below: untouched } = await page.evaluate(call(bringPanel, 0));
-  check(`${where}, before it comes`, untouched !== 100 && `the panel in view is at ${untouched}% of its size`);
-  check(`${where}, halfway, sideways scroll`, await page.evaluate(call(sidewaysProblem)));
-  const arrived = await page.evaluate(call(bringPanel, 1));
-  check(`${where}, arrived`, [
-    arrived.stretch !== 112 && `the title stops at ${arrived.stretch}%`,
-    arrived.picture !== 0 && `the picture stops ${arrived.picture}px off`
-  ]);
+  // The first one slides over the opening, the others over the one before.
+  for (const index of [0, 2]) {
+    const which = `${where}, panel ${index + 1}`;
+    const before = await page.evaluate(call(bringPanel, index, 0));
+    const halfway = await page.evaluate(call(bringPanel, index, 0.5));
+    check(`${which}, before it comes`, before.below !== 100 && `what it slides over is at ${before.below}% of its size`);
+    check(`${which}, halfway`, [
+      (halfway.stretch < 70 || halfway.stretch > 105) && `the title is at ${halfway.stretch}% of its normal width`,
+      halfway.picture <= 0 && "the picture is already in its place",
+      pinned && (halfway.below < 95 || halfway.below > 99) && `what it slides over is at ${halfway.below}% of its size`,
+      pinned && Math.abs(halfway.middle - before.middle) > 1 && `what it slides over moves ${halfway.middle - before.middle}px`,
+      !pinned && halfway.below !== 100 && `what is above it shrinks to ${halfway.below}%`
+    ]);
+    check(`${which}, halfway, sideways scroll`, await page.evaluate(call(sidewaysProblem)));
+    const arrived = await page.evaluate(call(bringPanel, index, 1));
+    check(`${which}, arrived`, [
+      arrived.stretch !== 112 && `the title stops at ${arrived.stretch}%`,
+      arrived.picture !== 0 && `the picture stops ${arrived.picture}px off`
+    ]);
+  }
   for (const id of SECTIONS) {
     const entering = await page.evaluate(call(headingStretch, id, 0.95));
     check(`${where}, #${id}`, entering > 80 && `its heading comes in at ${entering}%`);
@@ -295,36 +431,47 @@ async function auditMovement(page, path, size, timelines = true) {
 
   if (size === PHONE) {
     await resize(page, PHONE_ON_ITS_SIDE);
-    const { below } = await page.evaluate(call(bringPanel, 0.5));
+    const { below } = await page.evaluate(call(bringPanel, 2, 0.5));
     check(`${where}, then turned on its side`, below !== 100 && `the panel above it shrinks to ${below}%`);
     await resize(page, size);
   }
 
   await lessMotion(page, true);
-  const still = await page.evaluate(call(bringPanel, 0.5));
-  check(`${where}, less motion`, [
-    still.stretch !== 112 && `the title still moves (${still.stretch}%)`,
-    still.picture !== 0 && "the picture still moves",
-    still.below !== 100 && "the panel below still moves"
-  ]);
+  for (const index of [0, 2]) {
+    const still = await page.evaluate(call(bringPanel, index, 0.5));
+    check(`${where}, panel ${index + 1}, less motion`, [
+      still.stretch !== 112 && `the title still moves (${still.stretch}%)`,
+      still.picture !== 0 && "the picture still moves",
+      still.below !== 100 && "what it slides over still moves"
+    ]);
+  }
   await lessMotion(page, false);
 }
 
-/** The name is there from the first frame, and widens to its place. */
+/** When the page opens the name stands still, and the first panel comes up from below. */
 async function auditOpening(page, path, size) {
-  const where = `${path} at ${size.width}px, opening`;
-  const full = size === DESKTOP ? 116 : 108;
   await resize(page, size);
   const { identifier } = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${recordOpening})()` });
   for (const less of [false, true]) {
+    const where = `${path} at ${size.width}px, opening${less ? " with less motion" : ""}`;
     await lessMotion(page, less);
     await open(page, path);
     await sleep(1800);
     const frames = await page.evaluate("window.openingFrames");
-    const [first, last] = [frames.at(0)?.stretch, frames.at(-1)?.stretch];
-    check(where, frames.some((frame) => !frame.shown) && "the name is hidden at first");
-    check(where, last !== full && `the name stops at ${last}%`);
-    check(where, less ? first !== full && "the name moves although less motion is wanted" : !(first < 90) && `the name starts at ${first}%`);
+    const different = (key) => [...new Set(frames.map((frame) => frame[key]))];
+    check(where, [
+      frames.some((frame) => !frame.shown) && "the name is hidden at first",
+      different("name").length > 1 && `the name moves by itself: ${different("name").slice(0, 3).join("; ")}`,
+      different("title").length > 1 && `the title of the first panel changes by itself: ${different("title").slice(0, 3).join(", ")}`,
+      different("picture").length > 1 && `the picture of the first panel moves by itself: ${different("picture").slice(0, 3).join(", ")}`,
+      frames.at(-1).below !== 0 && `the first panel stops ${frames.at(-1).below}px off its place`,
+      frames.some(({ below }, i) => i && below > frames[i - 1].below) && "the first panel turns back on its way"
+    ]);
+    if (less) check(where, different("below").length > 1 && "the first panel moves although less motion is wanted");
+    else {
+      check(where, different("below").length < 5 && "the first panel is there at once instead of coming up");
+      check(where, await page.evaluate(call(replayProblem)));
+    }
   }
   await lessMotion(page, false);
   await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
@@ -346,19 +493,6 @@ async function auditWithoutScripts(page) {
   check(where, !title && "the page is empty");
   check(where, stretches.join() !== ["116%", ...Array(8).fill("112%")].join() && `its headings are ${stretches.join(", ")} wide`);
   check(where, pictures > 0 && `${pictures} pictures are off their place`);
-}
-
-/** On a slow connection the name opens before its font is there, and the one that stands in has a single width. */
-async function auditOpeningWithoutFont(page, path, size) {
-  await resize(page, size);
-  await page.send("Network.setBlockedURLs", { urls: [...BLOCKED, "*.woff2*"] });
-  const { identifier } = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${recordOpening})()` });
-  await open(page, path);
-  await sleep(1800);
-  const widths = new Set(await page.evaluate("window.openingFrames.map((frame) => frame.width)"));
-  check(`${path} at ${size.width}px, opening without the font`, widths.size !== 1 && `the name jumps between ${[...widths].join(", ")}px`);
-  await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
-  await page.send("Network.setBlockedURLs", { urls: BLOCKED });
 }
 
 async function auditSimulation(page, path) {
@@ -436,6 +570,7 @@ async function auditOtherAddresses() {
 async function auditAddresses(page, path, size) {
   await resize(page, size);
   const where = `${path} at ${size.width}px`;
+  const { identifier } = await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${recordOpening})()` });
   for (const id of ["projects", ...PRODUCTS, ...SECTIONS]) {
     await open(page, `${path}#${id}`);
     await stillness(page);
@@ -445,46 +580,171 @@ async function auditAddresses(page, path, size) {
       const top = await page.evaluate(call(panelAtTop));
       check(`${where}, #${id}`, top !== expected && `${top ?? "no panel"} is on top instead of ${expected}`);
     }
+    if (expected === PRODUCTS[0]) {
+      // Coming up is for the top of the page. Here it would show the name first.
+      const late = await page.evaluate("window.openingFrames.filter(({ scrolled, below }) => scrolled > 0 && below > 0).length");
+      check(`${where}, #${id}`, late > 0 && `${expected} still comes up from below, for ${late} frames`);
+    }
   }
+  await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
 }
 
+/** Waits until nothing in the menu moves any more. */
+const menuRest = (page) =>
+  page.evaluate(`Promise.allSettled(
+    document.getAnimations().filter(({ effect }) => effect.target?.closest("${MENU}")).map(({ finished }) => finished)
+  )`);
+
+/** Does something to the menu, and says how much of it was in the window in each frame until it was at rest. */
+async function menuFrames(page, action) {
+  await page.evaluate(call(recordMenu, MENU));
+  await action();
+  await menuRest(page);
+  await sleep(50);
+  const frames = await page.evaluate("window.menuFrames");
+  await page.evaluate("window.menuFrames = null");
+  return frames;
+}
+
+const MENU_IS_OPEN = `Boolean(document.querySelector("${MENU}:popover-open"))`;
+
+/** How the menu opens and closes, where the keyboard goes, and what the mouse does to an entry. */
 async function auditMenu(page, path, size) {
   await resize(page, size);
   await open(page, path);
   const where = `${path} at ${size.width}px, menu`;
-  const button = "[data-section-menu][popovertarget]";
-  const isOpen = `Boolean(document.querySelector("[data-section-menu]:popover-open"))`;
-  const visible = `getComputedStyle(document.querySelector('${button}')).visibility === "visible"`;
+  const visible = `getComputedStyle(document.querySelector("${MENU_BUTTON}")).visibility === "visible"`;
 
-  if (!(await page.evaluate(`Boolean(document.querySelector('${button}'))`))) return check(where, "there is no menu button");
+  if (!(await page.evaluate(`Boolean(document.querySelector("${MENU_BUTTON}"))`))) return check(where, "there is no menu button");
   check(where, (await page.evaluate(visible)) && "the button shows while the header is still there");
   await page.evaluate(`document.documentElement.dataset.theme = "light"`);
   await page.evaluate(`document.getElementById("contact").scrollIntoView({ behavior: "instant" })`);
   await sleep(500);
-  check(`${where}, straight to the end`, await page.evaluate(call(buttonProblem)));
+  check(`${where}, straight to the end`, await page.evaluate(call(buttonProblem, MENU_BUTTON)));
   await page.evaluate(`scrollTo({ top: innerHeight * 1.5, behavior: "instant" })`);
   await sleep(500);
   check(where, !(await page.evaluate(visible)) && "the button does not appear after scrolling");
 
-  await click(page, button);
-  await sleep(200);
-  check(where, !(await page.evaluate(isOpen)) && "it does not open");
-  await press(page, "Escape");
-  await sleep(200);
-  check(where, (await page.evaluate(isOpen)) && "Escape does not close it");
+  const opening = await menuFrames(page, () => click(page, MENU_BUTTON));
+  const whole = opening.at(-1).shown;
+  const onTheWay = (frames) => frames.filter(({ shown }) => shown > 0 && shown < whole).length;
+  const names = opening.filter(({ shown }) => shown > 0);
+  check(where, !(await page.evaluate(MENU_IS_OPEN)) && "it does not open");
+  check(where, onTheWay(opening) < 3 && "it appears all at once instead of sliding in");
+  check(where, new Set(names.map(({ width }) => width)).size > 1 && `a name is stretched from ${names[0].width}px to ${names.at(-1).width}px`);
+  check(where, !(names[0].top > names.at(-1).top) && "the names do not come up into their rows");
+  check(where, opening.some(({ astray }) => astray) && "a name shows in the row below its own at first");
+  const closing = await menuFrames(page, () => press(page, "Escape"));
+  check(where, (await page.evaluate(MENU_IS_OPEN)) && "Escape does not close it");
+  check(where, onTheWay(closing) < 3 && "it is gone all at once instead of sliding out");
+  check(where, closing.at(-1).shown !== 0 && `${closing.at(-1).shown}px of it stay in the window`);
 
+  await click(page, MENU_BUTTON);
+  await menuRest(page);
+  await press(page, "Escape");
+  await click(page, MENU_BUTTON);
+  check(where, !(await page.evaluate(MENU_IS_OPEN)) && "it cannot be opened again while it slides out");
+  await press(page, "Escape");
+  await menuRest(page);
+
+  // The keyboard goes along: into the menu, and back to its button.
+  await page.evaluate(`document.querySelector("${MENU_BUTTON}").focus()`);
+  await press(page, " ");
+  await menuRest(page);
+  for (const step of ["at first", "after Tab"]) {
+    if (step === "after Tab") await press(page, "Tab");
+    const inside = await page.evaluate(`Boolean(document.activeElement.closest("${MENU}"))`);
+    check(`${where}, focus ${step}`, inside ? (await page.evaluate(call(focusProblem))).problem : "it is not in the menu");
+  }
+  await press(page, "Escape");
+  await menuRest(page);
+  check(where, !(await page.evaluate(`document.activeElement.matches("${MENU_BUTTON}")`)) && "focus does not return to its button");
+
+  await click(page, MENU_BUTTON);
+  await menuRest(page);
+  for (const id of ["gm-workspace", "experience"]) {
+    const sizeWithMouse = async (point) => {
+      await moveMouse(page, point);
+      await menuRest(page);
+      return page.evaluate(call(entrySize, MENU, id));
+    };
+    // On phones the menu is as wide as the window, so there the mouse is on Seria instead.
+    const away = { x: 1, y: 1 };
+    const before = await sizeWithMouse(away);
+    const under = await sizeWithMouse(await middleOf(page, `${MENU} a[href="#${id}"]`));
+    const after = await sizeWithMouse(away);
+    check(`${where}, with the mouse on ${id}`, [
+      Math.abs(under.name - before.name) > 1 && "its name changes its size",
+      PRODUCTS.includes(id) ? under.height < before.height * 1.2 && "its colour does not grow" : !under.underlined && "nothing shows it",
+      (Math.abs(after.height - before.height) > 1 || after.underlined) && "it does not go back"
+    ]);
+  }
+}
+
+/** Where every entry of the menu leads. */
+async function auditMenuLinks(page, path, size) {
+  await resize(page, size);
+  await open(page, path);
+  const where = `${path} at ${size.width}px, menu`;
+  await page.evaluate(`scrollTo({ top: innerHeight * 1.5, behavior: "instant" })`);
+  await sleep(500);
   for (const id of [...PRODUCTS, ...SECTIONS]) {
-    await click(page, button);
-    await sleep(150);
-    await click(page, `[data-section-menu] a[href="#${id}"]`);
+    await click(page, MENU_BUTTON);
+    await sleep(500); // near enough to its place to be hit
+    await click(page, `${MENU} a[href="#${id}"]`);
     await stillness(page);
-    check(`${where}, ${id}`, (await page.evaluate(isOpen)) && "it stays open after a choice");
+    check(`${where}, ${id}`, (await page.evaluate(MENU_IS_OPEN)) && "it stays open after a choice");
     check(`${where}, ${id}`, await page.evaluate(call(landingProblem, id)));
     if (PRODUCTS.includes(id)) {
       const top = await page.evaluate(call(panelAtTop));
       check(`${where}, ${id}`, top !== id && `it leads to ${top}`);
     }
   }
+}
+
+/** The open menu in every window, without its movement. */
+async function auditMenuFits(page, path) {
+  await lessMotion(page, true);
+  await open(page, path);
+  for (const size of SIZES) {
+    const where = `${path} at ${size.width}x${size.height}, menu`;
+    await resize(page, size);
+    await sleep(100);
+    check(where, await page.evaluate(call(openingProblem, MENU_BUTTON)));
+    await page.evaluate(`document.getElementById("experience").scrollIntoView({ behavior: "instant" })`);
+    await sleep(50);
+    const moving = await page.evaluate(`(() => {
+      const menu = document.querySelector("${MENU}");
+      menu.showPopover();
+      return document.getAnimations().filter(({ effect }) => menu.contains(effect.target)).length;
+    })()`);
+    check(where, moving > 0 && "it moves although less motion is wanted");
+    check(where, await page.evaluate(call(menuProblems, MENU, MENU_BUTTON, PRODUCTS)));
+    check(`${where}, sideways scroll`, await page.evaluate(call(sidewaysProblem)));
+    await page.evaluate(`document.querySelector("${MENU}").hidePopover()`);
+  }
+  await lessMotion(page, false);
+}
+
+/** The button at the very end of a page, and where it leads. */
+async function auditBackToTop(page, path, size) {
+  await resize(page, size);
+  await open(page, path);
+  const where = `${path} at ${size.width}px, back to top`;
+  const link = 'footer a[href="#top"]';
+  await page.evaluate(`scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })`);
+  await sleep(500); // the menu button slides in
+  await page.evaluate(`document.querySelector('${link}')?.focus({ preventScroll: true })`);
+  const { done, problem } = await page.evaluate(call(focusProblem));
+  check(where, done ? "there is no such button" : problem);
+  if (done) return;
+
+  await click(page, link);
+  const top = await stillness(page);
+  check(where, top !== 0 && `it stops ${Math.round(top)}px short`);
+  await press(page, "Tab");
+  const inHeader = `Boolean(document.activeElement.closest("[data-site-header]"))`;
+  check(where, !(await page.evaluate(inHeader)) && "the Tab key does not go on from the top");
 }
 
 async function auditKeyboard(page, path, size, backwards) {
@@ -543,6 +803,7 @@ async function prepare(page) {
 }
 
 async function main() {
+  await needServer(BASE);
   const sitemap = await (await fetch(new URL("/sitemap.xml", BASE))).text();
   const addresses = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
   const expected = HOMES.length * (1 + caseStudies.length);
@@ -551,14 +812,17 @@ async function main() {
   const views = HOMES.flatMap((path) => [DESKTOP, PHONE].map((size) => [path, size]));
   // The longest first, so that no window is left with one at the end.
   const jobs = [
-    ...[auditMenu, auditAddresses].flatMap((audit) => views.map((view) => (page) => audit(page, ...view))),
+    ...[auditMenuLinks, auditMenu, auditAddresses].flatMap((audit) => views.map((view) => (page) => audit(page, ...view))),
+    ...HOMES.map((path) => (page) => auditMenuFits(page, path)),
     ...[false, true].flatMap((backwards) => views.map((view) => (page) => auditKeyboard(page, ...view, backwards))),
     ...views.map((view) => (page) => auditBack(page, ...view)),
+    ...[...views, ["/id", TABLET], ["/id/work/seria-payments", DESKTOP], ["/id/work/seria-payments", PHONE]].map(
+      (view) => (page) => auditBackToTop(page, ...view)
+    ),
     ...[...views, ["/id", PHONE_ON_ITS_SIDE], ["/id", DESKTOP, false], ["/id", PHONE, false]].map(
       (view) => (page) => auditMovement(page, ...view)
     ),
     ...views.map((view) => (page) => auditOpening(page, ...view)),
-    ...views.map((view) => (page) => auditOpeningWithoutFont(page, ...view)),
     auditWithoutScripts,
     ...addresses.map((address) => (page) => auditPage(page, address)),
     ...["/work/seria-payments", "/id/work/seria-payments"].map((path) => (page) => auditSimulation(page, path)),

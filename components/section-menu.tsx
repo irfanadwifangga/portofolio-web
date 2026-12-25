@@ -1,53 +1,60 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { ProjectId } from "@/lib/content";
 import type { Dictionary } from "@/lib/i18n";
 
 const MENU_ID = "section-menu";
 
-const ITEM = "flex min-h-12 items-center gap-3 text-xl font-bold tracking-tight no-underline hover:underline";
+/**
+ * Its edge hides the name in it until that comes up. Not at the sides, where the
+ * last letter sticks out a little.
+ */
+const ENTRY = "type-menu block overflow-y-clip no-underline underline-offset-[0.12em]";
+
+/** The place in the row of things that slide in one after the other. */
+const step = (index: number) => ({ "--step": index }) as CSSProperties;
 
 /**
  * The way around the home page once its header has scrolled away: a button that
- * opens a list of the products and sections.
+ * opens a drawer with the products on their own colours, then the sections, and
+ * at its foot the children.
  *
  * The browser's own popover does the opening, Escape, clicks outside and the
- * return of keyboard focus. Browsers without it never show the button; see
- * app/globals.css.
+ * return of keyboard focus. The movement is in app/globals.css, which also
+ * hides the button from browsers without popovers.
  */
 export function SectionMenu({
   labels,
   products,
-  sections
+  sections,
+  children
 }: {
   labels: Dictionary["menu"];
   products: { id: ProjectId; label: string }[];
   sections: { href: string; label: string }[];
+  children: ReactNode;
 }) {
-  const [headerGone, setHeaderGone] = useState(false);
+  const [shown, setShown] = useState(false);
   const [overClosing, setOverClosing] = useState(false);
   const place = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLElement>(null);
 
+  // Measured is the button's place, because the button itself slides in and out
+  // of it.
   useEffect(() => {
     const header = document.querySelector("[data-site-header]");
-    if (!header) return;
-    const observer = new IntersectionObserver(([entry]) => setHeaderGone(!entry.isIntersecting));
-    observer.observe(header);
-    return () => observer.disconnect();
-  }, []);
-
-  // The closing section is black in both themes, so the button and the menu
-  // take their colours from it once they lie over it. Measured is the button's
-  // place, because the button itself slides in and out of it.
-  useEffect(() => {
     const closing = document.getElementById("contact");
-    if (!closing) return;
+    const firstProduct = document.getElementById(products[0].id);
+    if (!header || !closing || !firstProduct) return;
     const update = () => {
       if (!place.current) return;
-      const { top, height } = place.current.getBoundingClientRect();
-      setOverClosing(closing.getBoundingClientRect().top < top + height / 2);
+      const { top, bottom } = place.current.getBoundingClientRect();
+      // It takes over from the header, but never lies on the hero.
+      setShown(header.getBoundingClientRect().bottom <= 0 && firstProduct.getBoundingClientRect().top <= top);
+      // The closing section is black in both themes, so the button takes its
+      // colours from it once it lies over it.
+      setOverClosing(closing.getBoundingClientRect().top < (top + bottom) / 2);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -56,9 +63,22 @@ export function SectionMenu({
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
-  }, []);
+  }, [products]);
 
   const close = () => menu.current?.hidePopover();
+
+  // It lies over the menu button, so a second press closes the menu again. That
+  // is on the first product, whose row is always high enough for it, and on
+  // phones at the foot.
+  const closeButton = (corner: string) => (
+    <button
+      type="button"
+      popoverTarget={MENU_ID}
+      popoverTargetAction="hide"
+      className={`pill-line absolute z-10 min-h-11 ${corner}`}>
+      {labels.close}
+    </button>
+  );
 
   return (
     <div data-tone={overClosing ? "closing" : undefined}>
@@ -70,7 +90,7 @@ export function SectionMenu({
           popoverTarget={MENU_ID}
           data-section-menu
           className={`pill pointer-events-auto min-h-11 transition-[translate,visibility] duration-200 motion-reduce:transition-none ${
-            headerGone ? "" : "invisible -translate-y-20 narrow:translate-y-20"
+            shown ? "" : "invisible -translate-y-20 narrow:translate-y-20"
           }`}>
           {labels.open}
         </button>
@@ -80,36 +100,44 @@ export function SectionMenu({
         ref={menu}
         id={MENU_ID}
         popover="auto"
+        // It covers the button that opened it, so the focus moves here.
+        autoFocus
+        tabIndex={-1}
         data-section-menu
-        data-tone="inverse"
         aria-label={labels.open}
-        className="fixed inset-[1rem_1rem_auto_auto] max-h-[calc(100%-2rem)] w-[min(24rem,100%-2rem)] overflow-auto rounded-3xl px-5 pt-4 pb-5 narrow:inset-[auto_1rem_1rem_auto]">
-        <button
-          type="button"
-          popoverTarget={MENU_ID}
-          popoverTargetAction="hide"
-          className="float-right min-h-11 px-1 font-semibold hover:underline">
-          {labels.close}
-        </button>
-        <ul>
-          {products.map(({ id, label }) => (
-            <li key={id}>
-              <a href={`#${id}`} onClick={close} className={ITEM}>
-                <span data-tone={id} aria-hidden className="size-5 rounded-md" />
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <ul className="mt-2 border-t-2 pt-2">
-          {sections.map(({ href, label }) => (
-            <li key={href}>
-              <a href={href} onClick={close} className={ITEM}>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        className="drawer">
+        <div className="flex min-h-full flex-col overflow-clip">
+          <ul className="flex grow flex-col">
+            {products.map(({ id, label }, index) => (
+              <li key={id} data-tone={id} style={step(index)} className={index === 0 ? "min-h-19 narrow:min-h-11" : "min-h-11"}>
+                {index === 0 && closeButton("top-5 right-gutter narrow:hidden")}
+                <a
+                  href={`#${id}`}
+                  onClick={close}
+                  className={`${ENTRY} absolute inset-0 focus-visible:-outline-offset-8 motion-reduce:hover:underline`}>
+                  <span className="flex h-full items-center px-gutter">{label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div
+            data-tone="closing"
+            style={step(products.length)}
+            className="relative px-gutter pt-5 pb-5 short:pt-3 narrow:pb-4">
+            {/* Next to each other on a phone on its side, so nothing has to scroll. */}
+            <ul className="[@media(max-height:27em)]:flex [@media(max-height:27em)]:flex-wrap [@media(max-height:27em)]:gap-x-6">
+              {sections.map(({ href, label }, index) => (
+                <li key={href} style={step(products.length + index)} className="flex">
+                  <a href={href} onClick={close} className={`${ENTRY} hover:underline`}>
+                    <span className="flex min-h-11 items-center">{label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex flex-wrap gap-x-6 short:mt-1 narrow:pr-28">{children}</div>
+            {closeButton("right-4 bottom-4 hidden narrow:inline-flex")}
+          </div>
+        </div>
       </nav>
     </div>
   );

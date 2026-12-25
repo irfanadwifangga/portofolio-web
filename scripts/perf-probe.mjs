@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { needServer } from "./lib/audited-server.mjs";
 import { connect, launch, sleep } from "./lib/cdp.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3300";
@@ -160,6 +161,7 @@ async function idleCost(page) {
 }
 
 async function main() {
+  await needServer(BASE);
   mkdirSync(OUT, { recursive: true });
   const browser = await launch("perf-probe-");
   const page = await connect(browser.pageUrl);

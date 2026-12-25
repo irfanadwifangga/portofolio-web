@@ -111,6 +111,9 @@ export const id: Dictionary = {
       failed: "Gagal mengirim pesan. Silakan coba lagi nanti."
     }
   },
+  footer: {
+    toTop: "Kembali ke atas"
+  },
   notFound: {
     title: "Halaman tidak ditemukan — Irfana Dwi Fangga",
     message: "Halaman ini tidak ada, atau sudah dipindah.",

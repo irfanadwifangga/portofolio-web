@@ -125,7 +125,7 @@ export function CaseStudyPage({ locale, slug }: { locale: Locale; slug: string }
           </div>
         </section>
       </main>
-      <Footer />
+      <Footer locale={locale} />
     </>
   );
 }

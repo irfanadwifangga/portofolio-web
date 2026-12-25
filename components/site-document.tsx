@@ -21,7 +21,9 @@ export function SiteDocument({ locale, children }: { locale: Locale; children: R
             exists before React hydrates. */}
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
-      <body>
+      {/* Browsers know #top without a target, but only a real one is sure to take
+          the Tab key back up as well. */}
+      <body id="top">
         {children}
         <Analytics />
       </body>

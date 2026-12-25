@@ -124,15 +124,16 @@ Use the colour names (`bg-background`, `text-muted`), never a colour value.
 
 ## Movement
 
-On the home page, type widens into its place: the name once, when the page opens,
-and the other titles while they scroll into view. Archivo has an axis for its
-width, so the letters themselves change. Everything else answers the scrolling or
-a click.
+What the visitor moves changes shape: titles widen into their place while the home
+page scrolls. Archivo has an axis for its width, so the letters themselves change.
+What moves by itself only slides, because letters that stretch on their own look
+odd.
 
 | What | Where |
 | --- | --- |
-| The opening, marked with `data-opens` | `app/globals.css` |
-| The product panels, and titles marked with `data-arrives` | `components/scroll-motion.tsx` |
+| The first product, marked with `data-opens`, which comes up when the page opens | `app/globals.css` |
+| The menu, a drawer that comes in from the right | `app/globals.css` |
+| The products, which slide over the hero and each other, and titles marked with `data-arrives` | `components/scroll-motion.tsx` |
 | The payment notifications in the case study | `components/payment-simulation.tsx` |
 
 The last two use [Motion](https://motion.dev). All of it plays towards the page as
@@ -160,7 +161,7 @@ bun run check:i18n
 them.
 
 The next three open the built site in a real browser. Keep a server running in
-another terminal:
+another terminal, and start it again after every build:
 
 ```bash
 bun run start -p 3300
@@ -168,7 +169,7 @@ bun run start -p 3300
 
 | Command | What it does |
 | --- | --- |
-| `bun run audit:layout` | At window sizes from a small phone to a large screen: nothing scrolls sideways, every product fits its panel, and the menu, links, Tab key and back button end up in the right place. What moves arrives, and stays still for visitors who prefer less motion. Also that no page loads anything from another host |
+| `bun run audit:layout` | At window sizes from a small phone to a large screen: nothing scrolls sideways, every product fits its panel, the menu fits, and its links, the Tab key, Back and the button to the top end up in the right place. What moves arrives, and stays still for visitors who prefer less motion. Also that no page loads anything from another host |
 | `bun run audit:theme` | In both themes at three widths: the contrast of every text, the colours of the scrollbars, the theme button, and errors in the console. Puts a screenshot of every section in `.theme-audit/` |
 | `bun run perf:probe` | Measures loading, scrolling and idle cost, writes `.perf/report.json`, and fails when a first visit costs more than the limits at the top of the script. Run it on its own |
 

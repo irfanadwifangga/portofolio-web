@@ -117,6 +117,9 @@ export const en = {
       failed: "Failed to send message. Please try again later."
     }
   },
+  footer: {
+    toTop: "Back to top"
+  },
   notFound: {
     title: "Page not found — Irfana Dwi Fangga",
     message: "This page doesn't exist, or it moved.",
