@@ -34,7 +34,7 @@ const PAGES = [
   { name: "404-en", path: "/nope", missing: "en" },
   { name: "404-id", path: "/id/nope", missing: "id" }
 ];
-const PARTS = ["seria", "seria-store", "gm-workspace", "rstpos", "kaseto", "experience", "stack", "contact"];
+const PARTS = ["seria", "seria-store", "seria-cms", "gm-workspace", "rstpos", "kaseto", "experience", "stack", "contact"];
 
 const TEXT_MIN = 4.5;
 const LARGE_TEXT_MIN = 3;

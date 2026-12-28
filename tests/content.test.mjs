@@ -24,20 +24,21 @@ function pairs(value, path = "") {
   return Object.entries(value).flatMap(([key, item]) => pairs(item, `${path}.${key}`));
 }
 
-test("the five products keep the order the owner chose", () => {
+test("the six products keep the order the owner chose", () => {
   assert.deepEqual(
     projects.map((project) => project.id),
-    ["seria", "seria-store", "gm-workspace", "rstpos", "kaseto"]
+    ["seria", "seria-store", "seria-cms", "gm-workspace", "rstpos", "kaseto"]
   );
 });
 
-test("the eight case studies keep their addresses, in the order of their products", () => {
+test("the nine case studies keep their addresses, in the order of their products", () => {
   assert.deepEqual(
     caseStudies.map((study) => study.slug),
     [
       "seria-voting",
       "seria-payments",
       "seria-game-bridge",
+      "seria-cms-announce",
       "gm-workspace-payroll",
       "rstpos-inventory",
       "kaseto-cancel",
@@ -97,7 +98,7 @@ test("a case study is found by its address, and an unknown address is an error",
   assert.throws(() => caseStudyAt("nope"), /nope/);
 });
 
-test("following the next case study visits all eight and comes back to the first", () => {
+test("following the next case study visits all nine and comes back to the first", () => {
   const visited = [];
   let slug = caseStudies[0].slug;
   do {

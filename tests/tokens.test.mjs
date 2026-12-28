@@ -27,6 +27,7 @@ const EXPECTED = {
   // the products
   [tone("seria")]: { background: "#7ccdd6", foreground: "#000000", muted: "#000000" },
   [tone("seria-store")]: { background: "#ff9a08", foreground: "#000000", muted: "#000000" },
+  [tone("seria-cms")]: { background: "#6b3412", foreground: "#ffffff", muted: "#ffffff" },
   [tone("gm-workspace")]: { background: "#612cbc", foreground: "#ffffff", muted: "#ffffff" },
   [tone("rstpos")]: { background: "#d90e27", foreground: "#ffffff", muted: "#ffffff" },
   [tone("kaseto")]: { background: "#aabdee", foreground: "#000000", muted: "#000000" },

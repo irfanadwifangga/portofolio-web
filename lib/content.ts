@@ -13,7 +13,7 @@ import type { Localized } from "@/lib/i18n/locales";
  */
 
 /** Names a product's anchor on the home page and its colour in app/globals.css. */
-export type ProjectId = "seria" | "seria-store" | "gm-workspace" | "rstpos" | "kaseto";
+export type ProjectId = "seria" | "seria-store" | "seria-cms" | "gm-workspace" | "rstpos" | "kaseto";
 
 /** A WebP file in public/. The page reserves its space before it arrives. */
 export interface Picture {
@@ -99,6 +99,29 @@ export const projects: Project[] = [
       },
       wide: { src: "/project/seria-store.webp", width: 2480, height: 1860 },
       phone: { src: "/project/seria-store-phone.webp", width: 1170, height: 2532 }
+    }
+  },
+  {
+    id: "seria-cms",
+    name: { en: "Seria CMS", id: "Seria CMS" },
+    summary: {
+      en: "The admin dashboard behind Seria's website and store. Staff write and schedule the news, run products and vouchers, and keep the cash book.",
+      id: "Dashboard admin di balik situs dan toko Seria. Staf menulis dan menjadwalkan berita, mengelola produk dan voucher, serta mencatat buku kas."
+    },
+    about: {
+      en: "The admin dashboard of the Seria Minecraft server, for its staff. It only opens after a sign-in, so there is no link to open.",
+      id: "Dashboard admin server Minecraft Seria, untuk para stafnya. Hanya bisa dibuka setelah login, jadi tidak ada tautan untuk dibuka."
+    },
+    role: FREELANCE,
+    period: { start: "2026-07", end: "present" },
+    notes: [{ en: "Internal tool, behind a sign-in", id: "Alat internal, perlu login" }, SAMPLE_DATA],
+    links: [],
+    picture: {
+      alt: {
+        en: "The Seria CMS news editor with sample data: an article's cover, where it appears, and the Discord switch",
+        id: "Editor berita Seria CMS dengan data contoh: sampul berita, tempat berita tampil, dan tombol Discord"
+      },
+      wide: { src: "/project/seria-cms.webp", width: 2480, height: 1860 }
     }
   },
   {
@@ -346,6 +369,50 @@ export const caseStudies: CaseStudy[] = [
       }
     ],
     stack: ["Java", "Spigot", "RCON"]
+  },
+  {
+    slug: "seria-cms-announce",
+    project: "seria-cms",
+    title: {
+      en: "Discord posts that follow the article",
+      id: "Pengumuman Discord yang mengikuti beritanya"
+    },
+    lead: {
+      en: "Seria CMS is the dashboard where Seria's staff write the news and run the store. I have been building it as a freelance fullstack developer since July 2026.",
+      id: "Seria CMS adalah dashboard tempat staf Seria menulis berita dan mengelola toko. Saya membangunnya sebagai fullstack developer freelance sejak Juli 2026."
+    },
+    description: {
+      en: "How Seria CMS posts each article to Discord exactly once, edits the message when the article changes, and removes it when the article comes down.",
+      id: "Cara Seria CMS mengirim setiap berita ke Discord tepat sekali, mengubah pesannya saat berita diedit, dan menghapusnya saat berita ditarik."
+    },
+    problem: {
+      en: "Publishing an article also posts it in the server's Discord channel and pings its roles. The publish button and the scheduler can send the same article at the same moment, Discord can time out without saying whether the message arrived, and an article can change or come down after it went out. Nobody should be pinged twice, and no message may stay up for an article that is gone.",
+      id: "Menerbitkan berita juga mengirimnya ke channel Discord server dan mem-ping role-nya. Tombol terbitkan dan penjadwal bisa mengirim berita yang sama di saat bersamaan, Discord bisa timeout tanpa memberi tahu pesannya sampai atau tidak, dan berita bisa berubah atau ditarik setelah terkirim. Tidak boleh ada yang di-ping dua kali, dan tidak boleh ada pesan yang tertinggal untuk berita yang sudah tidak ada."
+    },
+    steps: [
+      {
+        title: { en: "Claim it before sending", id: "Diklaim dulu sebelum dikirim" },
+        text: {
+          en: "One database update marks the announcement as being sent, and only the request that wins it calls Discord. If Discord gives no answer, the CMS asks an admin to look at the channel instead of sending it again.",
+          id: "Satu update di database menandai pengumumannya sedang dikirim, dan hanya request yang memenangkannya yang memanggil Discord. Jika Discord tidak menjawab, CMS meminta admin mengecek channel-nya, bukan mengirim ulang."
+        }
+      },
+      {
+        title: { en: "The message follows the article", id: "Pesannya mengikuti berita" },
+        text: {
+          en: "Saving a published article edits its message on Discord without pinging anyone again. Taking the article down deletes the message, and if someone already deleted it on Discord, the CMS simply lets it go.",
+          id: "Menyimpan berita yang sudah terbit mengubah pesannya di Discord tanpa mem-ping siapa pun lagi. Menarik berita menghapus pesannya, dan jika pesannya sudah dihapus orang di Discord, CMS cukup melepasnya."
+        }
+      },
+      {
+        title: { en: "Scheduled posts go out by themselves", id: "Berita terjadwal terkirim sendiri" },
+        text: {
+          en: "A pg_cron job in Supabase calls the CMS every 5 minutes, and each call sends at most 3 articles so it always answers in time. When Discord is busy it tries again next time. Any other problem shows up on the dashboard's home page.",
+          id: "Job pg_cron di Supabase memanggil CMS setiap 5 menit, dan setiap panggilan mengirim paling banyak 3 berita supaya selalu menjawab tepat waktu. Jika Discord sedang sibuk, dicoba lagi di panggilan berikutnya. Masalah lain muncul di halaman beranda dashboard."
+        }
+      }
+    ],
+    stack: ["Next.js", "TypeScript", "Prisma", "PostgreSQL", "Supabase", "pg_cron", "Discord webhooks"]
   },
   {
     slug: "gm-workspace-payroll",

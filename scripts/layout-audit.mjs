@@ -16,7 +16,7 @@ import { call, inWindows, launch, resize, sleep, visit } from "./lib/cdp.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3300";
 const HOMES = ["/", "/id"];
-const PRODUCTS = ["seria", "seria-store", "gm-workspace", "rstpos", "kaseto"];
+const PRODUCTS = ["seria", "seria-store", "seria-cms", "gm-workspace", "rstpos", "kaseto"];
 const SECTIONS = ["experience", "stack", "contact"];
 const MENU = "nav[data-section-menu]";
 const MENU_BUTTON = "[data-section-menu][popovertarget]";

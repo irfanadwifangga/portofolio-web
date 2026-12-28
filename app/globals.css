@@ -62,6 +62,11 @@
   --foreground: #000000;
   --muted: #000000;
 }
+[data-tone="seria-cms"] {
+  --background: #6b3412;
+  --foreground: #ffffff;
+  --muted: #ffffff;
+}
 [data-tone="gm-workspace"] {
   --background: #612cbc;
   --foreground: #ffffff;
