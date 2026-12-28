@@ -105,8 +105,8 @@ export const projects: Project[] = [
     id: "seria-cms",
     name: { en: "Seria CMS", id: "Seria CMS" },
     summary: {
-      en: "The admin dashboard behind Seria's website and store. Staff write and schedule the news, run products and vouchers, and keep the cash book.",
-      id: "Dashboard admin di balik situs dan toko Seria. Staf menulis dan menjadwalkan berita, mengelola produk dan voucher, serta mencatat buku kas."
+      en: "The admin dashboard behind Seria's website and store. Staff schedule news that goes out to Discord, build bundles and vouchers, send failed deliveries again, and keep the cash book.",
+      id: "Dashboard admin di balik situs dan toko Seria. Staf menjadwalkan berita yang ikut terkirim ke Discord, meracik bundling dan voucher, mengirim ulang item yang gagal masuk, dan mencatat buku kas."
     },
     about: {
       en: "The admin dashboard of the Seria Minecraft server, for its staff. It only opens after a sign-in, so there is no link to open.",
@@ -413,6 +413,50 @@ export const caseStudies: CaseStudy[] = [
       }
     ],
     stack: ["Next.js", "TypeScript", "Prisma", "PostgreSQL", "Supabase", "pg_cron", "Discord webhooks"]
+  },
+  {
+    slug: "seria-cms-cash-book",
+    project: "seria-cms",
+    title: {
+      en: "A cash book that never loses a row",
+      id: "Buku kas yang tidak pernah kehilangan baris"
+    },
+    lead: {
+      en: "Seria CMS also keeps Seria's cash book: store sales, costs and debts in one place. I have been building it as a freelance fullstack developer since July 2026.",
+      id: "Seria CMS juga menyimpan buku kas Seria: penjualan toko, biaya, dan utang di satu tempat. Saya membangunnya sebagai fullstack developer freelance sejak Juli 2026."
+    },
+    description: {
+      en: "How the Seria CMS cash book books every store sale once, finds the ones staff also typed in, and voids rows instead of deleting them.",
+      id: "Cara buku kas Seria CMS mencatat setiap penjualan toko sekali, menemukan yang juga diketik staf, dan membatalkan baris tanpa menghapusnya."
+    },
+    problem: {
+      en: "Store sales reach the cash book by themselves, but staff also write money down by hand and bring in older records from Excel. The same sale can end up in the book twice, the same file can be imported twice, and a row deleted by mistake takes the reason behind a total with it.",
+      id: "Penjualan toko masuk ke buku kas dengan sendirinya, tapi staf juga mencatat uang secara manual dan memasukkan catatan lama dari Excel. Penjualan yang sama bisa tercatat dua kali, file yang sama bisa diimpor dua kali, dan baris yang terhapus tidak sengaja ikut membawa pergi alasan di balik sebuah total."
+    },
+    steps: [
+      {
+        title: { en: "Sales book themselves, once", id: "Penjualan tercatat sendiri, sekali" },
+        text: {
+          en: "The store's payment callback writes every paid order into the book under a unique key made from the order, and a cron job in the database adds the ones it missed. A sale cannot be booked twice.",
+          id: "Callback pembayaran toko mencatat setiap pesanan yang dibayar ke buku kas dengan key unik dari pesanannya, dan cron job di database menambahkan yang terlewat. Satu penjualan tidak bisa tercatat dua kali."
+        }
+      },
+      {
+        title: { en: "Doubles are found, not guessed", id: "Catatan dobel dicari, bukan ditebak" },
+        text: {
+          en: "Rows typed by hand are matched with store sales by buyer, amount and day, closest first. An exact match is listed as a double. One that is a few days or a little money off waits for a person to decide.",
+          id: "Baris yang diketik manual dicocokkan dengan penjualan toko lewat pembeli, jumlah, dan tanggal, yang paling mirip lebih dulu. Yang sama persis ditandai dobel. Yang beda beberapa hari atau beda sedikit nominalnya menunggu diputuskan orang."
+        }
+      },
+      {
+        title: { en: "Void instead of delete", id: "Dibatalkan, bukan dihapus" },
+        text: {
+          en: "A wrong row is voided: it leaves every total but stays in the book, with who voided it and why, and it can be counted again. An Excel file is recognised by its content, so the same file cannot go in twice.",
+          id: "Baris yang salah dibatalkan: keluar dari semua total, tapi tetap ada di buku beserta siapa yang membatalkan dan alasannya, dan bisa dihitung lagi. File Excel dikenali dari isinya, jadi file yang sama tidak bisa masuk dua kali."
+        }
+      }
+    ],
+    stack: ["Next.js", "TypeScript", "Prisma", "PostgreSQL", "Supabase", "pg_cron", "ExcelJS"]
   },
   {
     slug: "gm-workspace-payroll",

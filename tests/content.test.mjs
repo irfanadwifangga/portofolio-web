@@ -31,7 +31,7 @@ test("the six products keep the order the owner chose", () => {
   );
 });
 
-test("the nine case studies keep their addresses, in the order of their products", () => {
+test("the ten case studies keep their addresses, in the order of their products", () => {
   assert.deepEqual(
     caseStudies.map((study) => study.slug),
     [
@@ -39,6 +39,7 @@ test("the nine case studies keep their addresses, in the order of their products
       "seria-payments",
       "seria-game-bridge",
       "seria-cms-announce",
+      "seria-cms-cash-book",
       "gm-workspace-payroll",
       "rstpos-inventory",
       "kaseto-cancel",
@@ -98,7 +99,7 @@ test("a case study is found by its address, and an unknown address is an error",
   assert.throws(() => caseStudyAt("nope"), /nope/);
 });
 
-test("following the next case study visits all nine and comes back to the first", () => {
+test("following the next case study visits all ten and comes back to the first", () => {
   const visited = [];
   let slug = caseStudies[0].slug;
   do {
