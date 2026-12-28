@@ -144,10 +144,10 @@ function documentProblems(address, locale) {
   return problems;
 }
 
-function panelProblems() {
+function panelProblems(count) {
   const problems = [];
   const panels = [...document.querySelectorAll("[data-panel]")];
-  if (panels.length !== 5) problems.push(`${panels.length} panels instead of 5`);
+  if (panels.length !== count) problems.push(`${panels.length} panels instead of ${count}`);
   const hero = document.querySelector("[data-hero]");
   const below = Math.round(scrollY + hero.getBoundingClientRect().bottom - innerHeight);
   if (getComputedStyle(hero).position === "sticky" && below > 0) problems.push(`${below}px of the opening can never be seen`);
@@ -381,7 +381,7 @@ async function auditPage(page, address) {
     await resize(page, size);
     await sleep(100);
     check(`${where}, sideways scroll`, await page.evaluate(call(sidewaysProblem)));
-    if (HOMES.includes(pathname)) check(`${where}, panel text fits`, await page.evaluate(call(panelProblems)));
+    if (HOMES.includes(pathname)) check(`${where}, panel text fits`, await page.evaluate(call(panelProblems, PRODUCTS.length)));
   }
   await page.evaluate("scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })");
   await sleep(200);
@@ -491,7 +491,7 @@ async function auditWithoutScripts(page) {
   })`);
   await page.send("Emulation.setScriptExecutionDisabled", { value: false });
   check(where, !title && "the page is empty");
-  check(where, stretches.join() !== ["116%", ...Array(8).fill("112%")].join() && `its headings are ${stretches.join(", ")} wide`);
+  check(where, stretches.join() !== ["116%", ...Array(PRODUCTS.length + 3).fill("112%")].join() && `its headings are ${stretches.join(", ")} wide`);
   check(where, pictures > 0 && `${pictures} pictures are off their place`);
 }
 

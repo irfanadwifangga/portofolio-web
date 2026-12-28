@@ -125,7 +125,7 @@ export function SectionMenu({
             style={step(products.length)}
             className="relative px-gutter pt-5 pb-5 short:pt-3 narrow:pb-4">
             {/* Next to each other on a phone on its side, so nothing has to scroll. */}
-            <ul className="[@media(max-height:27em)]:flex [@media(max-height:27em)]:flex-wrap [@media(max-height:27em)]:gap-x-6">
+            <ul className="[@media(max-height:30em)]:flex [@media(max-height:30em)]:flex-wrap [@media(max-height:30em)]:gap-x-6">
               {sections.map(({ href, label }, index) => (
                 <li key={href} style={step(products.length + index)} className="flex">
                   <a href={href} onClick={close} className={`${ENTRY} hover:underline`}>
