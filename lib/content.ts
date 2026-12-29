@@ -722,7 +722,7 @@ export const experience: ExperienceEntry[] = [
   {
     kind: "job",
     org: "PT Megatama Inti Solusi",
-    role: { en: "Functional Consultant", id: "Functional Consultant" },
+    role: { en: "Technical", id: "Technical" },
     period: { start: "2026-11", end: "present" },
     summary: {
       en: "Working on Microsoft Dynamics 365 Business Central.",
