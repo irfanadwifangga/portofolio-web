@@ -725,8 +725,8 @@ export const experience: ExperienceEntry[] = [
     role: { en: "Functional Consultant", id: "Functional Consultant" },
     period: { start: "2026-11", end: "present" },
     summary: {
-      en: "Working on Microsoft Dynamics 365 Business Central in the AI division.",
-      id: "Mengerjakan Microsoft Dynamics 365 Business Central di divisi AI."
+      en: "Working on Microsoft Dynamics 365 Business Central.",
+      id: "Mengerjakan Microsoft Dynamics 365 Business Central."
     }
   },
   {
